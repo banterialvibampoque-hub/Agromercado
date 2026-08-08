@@ -1,0 +1,2187 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgroMercado</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+ 
+    <header class="header">
+ 
+        <div class="logo">
+            <span class="logo-icon">🌱</span>
+ 
+            <div>
+                <h1>AgroMercado</h1>
+                <p>Do campo para a sua mesa</p>
+            </div>
+        </div>
+ 
+        <nav class="menu" id="main-menu">
+            <a href="#inicio" data-target="inicio" class="active">Início</a>
+            <a href="#catalogo" data-target="catalogo">Catálogo</a>
+            <a href="#sobre" data-target="sobre">Sobre Nós</a>
+            <a href="#como-funciona" data-target="como-funciona">Como Funciona</a>
+            <a href="#contacto" data-target="contacto">Contacto</a>
+        </nav>
+
+        <button class="hamburger-btn" id="hamburger-btn" aria-label="Abrir menu">☰</button>
+
+        <div class="icons">
+            <span class="account-icon" id="account-icon" title="Entrar / Criar Conta">👤</span>
+            <span class="admin-quick-icon" data-target="admin" title="Painel de Administração">⚙️</span>
+            <span class="cart" data-target="carrinho">
+                🛒
+                <b>0</b>
+            </span>
+        </div>
+
+    </header>
+
+    <div class="menu-overlay" id="menu-overlay"></div>
+ 
+ 
+    <!-- ===========================
+         PÁGINA: INÍCIO
+    ============================ -->
+    <section id="inicio" class="page active">
+ 
+        <div class="hero">
+            <div class="hero-content">
+                <h2>A sua ponte para o campo</h2>
+                <p>Produtos frescos e de qualidade, directamente dos agricultores locais até à sua mesa.</p>
+                <button class="cta-btn" data-target="catalogo">Explorar Produtos</button>
+            
+ 
+        <div class="section-block">
+            <h3 class="section-title">Produtos em Época</h3>
+ 
+            <div class="mini-products">
+ 
+                <div class="mini-card">
+                    <img src="images/Tomate.jpg" alt="Tomate Coração de Boi">
+                    <p>Tomate Coração de Boi</p>
+                    <strong>€2,20 / kg</strong>
+                </div>
+ 
+                <div class="mini-card">
+                    <img src="images/Laranja.jpg" alt="Laranja do Algarve">
+                    <p>Laranja do Algarve</p>
+                    <strong>€1,80 / kg</strong>
+                </div>
+ 
+                <div class="mini-card">
+                    <img src="images/Mel.jpg" alt="Mel de Rosmaninho">
+                    <p>Mel de Rosmaninho</p>
+                    <strong>€6,50 / 500g</strong>
+                </div>
+ 
+                <div class="mini-card">
+                    <img src="images/Azeite.jpg" alt="Azeite Extra Virgem">
+                    <p>Azeite Extra Virgem</p>
+                    <strong>€8,90 / L</strong>
+                </div>
+ 
+            </div>
+        </div>
+ 
+        <div class="section-block alt">
+            <h3 class="section-title">Agricultores em Destaque</h3>
+ 
+            <div class="mini-farmers">
+ 
+                <div class="farmer-card farmer-link" data-agricultor="João Martins">
+                    <img class="farmer-avatar-img" src="images/joao-martins.jpg" alt="João Martins">
+                    <p>João Martins</p>
+                    <span class="tag">Alentejo</span>
+                    <span class="ver-perfil">Ver Perfil →</span>
+                </div>
+ 
+                <div class="farmer-card farmer-link" data-agricultor="Maria do Carmo">
+                    <img class="farmer-avatar-img" src="images/maria-carmo.jpg" alt="Maria do Carmo">
+                    <p>Maria do Carmo</p>
+                    <span class="tag">Ribatejo</span>
+                    <span class="ver-perfil">Ver Perfil →</span>
+                </div>
+ 
+                <div class="farmer-card farmer-link" data-agricultor="António Mendes">
+                    <img class="farmer-avatar-img" src="images/antonio-mendes.jpg" alt="António Mendes">
+                    <p>António Mendes</p>
+                    <span class="tag">Beira Interior</span>
+                    <span class="ver-perfil">Ver Perfil →</span>
+                </div>
+ 
+                <div class="farmer-card farmer-link" data-agricultor="Sofia Guerreiro">
+                    <img class="farmer-avatar-img" src="images/sofia-mendes.jpg" alt="Sofia Guerreiro">
+                    <p>Sofia Guerreiro</p>
+                    <span class="tag">Algarve</span>
+                    <span class="ver-perfil">Ver Perfil →</span>
+                </div>
+ 
+                <div class="farmer-card farmer-link" data-agricultor="Carlos Ribeiro">
+                    <img class="farmer-avatar-img" src="images/carlos-ribeiro.jpg" alt="Carlos Ribeiro">
+                    <p>Carlos Ribeiro</p>
+                    <span class="tag">Trás-os-Montes</span>
+                    <span class="ver-perfil">Ver Perfil →</span>
+                </div>
+ 
+                <div class="farmer-card farmer-link" data-agricultor="Rita Fonseca">
+                    <img class="farmer-avatar-img" src="images/rita-fonseca.jpg" alt="Rita Fonseca">
+                    <p>Rita Fonseca</p>
+                    <span class="tag">Estremadura</span>
+                    <span class="ver-perfil">Ver Perfil →</span>
+                </div>
+ 
+                <div class="farmer-card farmer-link" data-agricultor="Miguel Tavares">
+                    <img class="farmer-avatar-img" src="images/miguel-tavares.jpg" alt="Miguel Tavares">
+                    <p>Miguel Tavares</p>
+                    <span class="tag">Douro</span>
+                    <span class="ver-perfil">Ver Perfil →</span>
+                </div>
+ 
+            </div>
+        </div>
+ 
+        <div class="section-block">
+            <h3 class="section-title">Para Quem</h3>
+ 
+            <div class="para-quem">
+                <div class="para-card">
+                    <h4>🌾 Agricultores</h4>
+                    <p>Divulgue os seus produtos sem necessidade de registo. Nós tratamos da publicação por si.</p>
+                </div>
+                <div class="para-card">
+                    <h4>🛒 Compradores</h4>
+                    <p>Aceda a produtos frescos directamente dos produtores, com preços justos e transparentes.</p>
+                </div>
+            </div>
+        </div>
+ 
+    </section>
+ 
+ 
+    <!-- ===========================
+         PÁGINA: CATÁLOGO
+    ============================ -->
+    <section id="catalogo" class="page">
+ 
+        <div class="container">
+ 
+            <!-- FILTROS -->
+            <button class="filters-toggle-btn" id="filters-toggle-btn">🌿 Filtros</button>
+            <div class="filters-overlay" id="filters-overlay"></div>
+
+            <!-- FILTROS -->
+            <aside class="filters" id="filters-panel">
+
+                <button class="filters-close-btn" id="filters-close-btn">✕</button>
+ 
+                <h3>🌿 Categoria</h3>
+ 
+                <label>
+                    <input type="checkbox" class="filter-categoria" value="Frutas">
+                    Frutas
+                </label>
+ 
+                <label>
+                    <input type="checkbox" class="filter-categoria" value="Legumes">
+                    Legumes
+                </label>
+ 
+                <label>
+                    <input type="checkbox" class="filter-categoria" value="Laticínios">
+                    Laticínios
+                </label>
+ 
+                <label>
+                    <input type="checkbox" class="filter-categoria" value="Mel">
+                    Mel
+                </label>
+ 
+                <label>
+                    <input type="checkbox" class="filter-categoria" value="Carnes">
+                    Carnes
+                </label>
+ 
+                <label>
+                    <input type="checkbox" class="filter-categoria" value="Cereais">
+                    Cereais
+                </label>
+ 
+                <label>
+                    <input type="checkbox" class="filter-categoria" value="Ervas">
+                    Ervas
+                </label>
+ 
+                <label>
+                    <input type="checkbox" class="filter-categoria" value="Azeite">
+                    Azeite
+                </label>
+ 
+ 
+                <hr>
+ 
+ 
+                <h3>📍 Região</h3>
+ 
+                <label>
+                    <input type="checkbox" class="filter-regiao" value="Alentejo">
+                    Alentejo
+                </label>
+ 
+                <label>
+                    <input type="checkbox" class="filter-regiao" value="Ribatejo">
+                    Ribatejo
+                </label>
+ 
+                <label>
+                    <input type="checkbox" class="filter-regiao" value="Beira Interior">
+                    Beira Interior
+                </label>
+ 
+                <label>
+                    <input type="checkbox" class="filter-regiao" value="Trás-os-Montes">
+                    Trás-os-Montes
+                </label>
+ 
+                <label>
+                    <input type="checkbox" class="filter-regiao" value="Algarve">
+                    Algarve
+                </label>
+ 
+                <label>
+                    <input type="checkbox" class="filter-regiao" value="Estremadura">
+                    Estremadura
+                </label>
+ 
+                <label>
+                    <input type="checkbox" class="filter-regiao" value="Douro">
+                    Douro
+                </label>
+ 
+ 
+                <hr>
+ 
+ 
+                <h3>👤 Agricultor</h3>
+ 
+                <select class="filter-agricultor">
+                    <option value="">Todos os agricultores</option>
+                    <option value="João Martins">João Martins</option>
+                    <option value="Maria do Carmo">Maria do Carmo</option>
+                    <option value="António Mendes">António Mendes</option>
+                    <option value="Sofia Guerreiro">Sofia Guerreiro</option>
+                    <option value="Carlos Ribeiro">Carlos Ribeiro</option>
+                    <option value="Rita Fonseca">Rita Fonseca</option>
+                    <option value="Miguel Tavares">Miguel Tavares</option>
+                </select>
+ 
+ 
+                <button class="clear" id="clear-filters-btn">
+                    ⟳ Limpar Filtros
+                </button>
+ 
+            </aside>
+ 
+ 
+            <!-- CATÁLOGO -->
+            <main class="catalog">
+ 
+                <div class="title">
+                    <h2>
+                        Catálogo de Produtos
+                        <span>— 24 produtos disponíveis</span>
+                    </h2>
+                </div>
+ 
+ 
+                <!-- PESQUISA E ORDENAÇÃO -->
+                <div class="toolbar">
+ 
+                    <div class="search">
+                        🔍
+                        <input
+                            type="text"
+                            class="search-input"
+                            placeholder="Pesquisar produtos..."
+                        >
+                    </div>
+ 
+                    <div class="sort">
+                        Ordenar por:
+ 
+                        <select class="sort-select">
+                            <option value="recentes">Mais Recentes</option>
+                            <option value="preco-asc">Preço: menor</option>
+                            <option value="preco-desc">Preço: maior</option>
+                        </select>
+                    </div>
+ 
+                </div>
+ 
+ 
+                <!-- PRODUTOS -->
+                <div class="products">
+ 
+ 
+                    <!-- PRODUTO 1 -->
+                    <article class="product" data-categoria="Legumes" data-regiao="Alentejo" data-agricultor="João Martins" data-preco="2.20" data-unidade="kg" data-stock="45" data-colheita="Colhido em Junho 2026" data-certificacao="Produção Integrada" data-descricao="Tomate tradicional de polpa carnuda e sabor intenso, cultivado ao ar livre sem pesticidas sintéticos. Ideal para saladas e molhos caseiros.">
+ 
+                        <div class="product-image tomato">
+                            <img src="images/Tomate.jpg" alt="Tomate Coração de Boi">
+                            <button class="favorite">♡</button>
+                        </div>
+ 
+                        <div class="product-info">
+ 
+                            <h3>Tomate Coração de Boi</h3>
+ 
+                            <strong>€2,20 <small>/ kg</small></strong>
+ 
+                            <div class="farmer farmer-link" data-agricultor="João Martins">
+                                <img class="farmer-photo-mini" src="images/joao-martins.jpg" alt="João Martins"> João Martins
+ 
+                                <span>Alentejo</span>
+                            </div>
+ 
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+ 
+                        </div>
+ 
+                    </article>
+ 
+ 
+                    <!-- PRODUTO 2 -->
+                    <article class="product" data-categoria="Legumes" data-regiao="Ribatejo" data-agricultor="Maria do Carmo" data-preco="1.50" data-unidade="kg" data-stock="60" data-colheita="Colhida esta semana" data-certificacao="Agricultura Biológica (BIO)" data-descricao="Alface frisada cultivada em modo biológico certificado, colhida diariamente para garantir frescura máxima.">
+ 
+                        <div class="product-image lettuce">
+                            <img src="images/Alface.jpg" alt="Alface Frisada Biológica">
+                            <button class="favorite">♡</button>
+                        </div>
+ 
+                        <div class="product-info">
+ 
+                            <h3>Alface Frisada Biológica</h3>
+ 
+                            <strong>€1,50 <small>/ kg</small></strong>
+ 
+                            <div class="farmer farmer-link" data-agricultor="Maria do Carmo">
+                                <img class="farmer-photo-mini" src="images/maria-carmo.jpg" alt="Maria do Carmo"> Maria do Carmo
+ 
+                                <span>Ribatejo</span>
+                            </div>
+ 
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+ 
+                        </div>
+ 
+                    </article>
+ 
+ 
+                    <!-- PRODUTO 3 -->
+                    <article class="product" data-categoria="Laticínios" data-regiao="Beira Interior" data-agricultor="António Mendes" data-preco="16.50" data-unidade="kg" data-stock="18" data-colheita="Cura de 60 dias" data-certificacao="Denominação de Origem Protegida (DOP)" data-descricao="Queijo curado de leite de ovelha, produzido de forma artesanal segundo receita tradicional da Serra da Estrela.">
+ 
+                        <div class="product-image cheese">
+                            <img src="images/queijo.jpg" alt="Queijo de Ovelha Curado">
+                            <button class="favorite">♡</button>
+                        </div>
+ 
+                        <div class="product-info">
+ 
+                            <h3>Queijo de Ovelha Curado</h3>
+ 
+                            <strong>€16,50 <small>/ kg</small></strong>
+ 
+                            <div class="farmer farmer-link" data-agricultor="António Mendes">
+                                <img class="farmer-photo-mini" src="images/antonio-mendes.jpg" alt="António Mendes"> António Mendes
+ 
+                                <span>Beira Interior</span>
+                            </div>
+ 
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+ 
+                        </div>
+ 
+                    </article>
+ 
+ 
+                    <!-- PRODUTO 4 -->
+                    <article class="product" data-categoria="Frutas" data-regiao="Algarve" data-agricultor="Sofia Guerreiro" data-preco="1.80" data-unidade="kg" data-stock="80" data-colheita="Colhida em Fevereiro 2026" data-certificacao="Produção Integrada" data-descricao="Laranjas doces e sumarentas, colhidas nos pomares do Algarve durante a época alta de citrinos.">
+ 
+                        <div class="product-image orange">
+                            <img src="images/Laranja.jpg" alt="Laranja do Algarve">
+                            <button class="favorite">♡</button>
+                        </div>
+ 
+                        <div class="product-info">
+ 
+                            <h3>Laranja do Algarve</h3>
+ 
+                            <strong>€1,80 <small>/ kg</small></strong>
+ 
+                            <div class="farmer farmer-link" data-agricultor="Sofia Guerreiro">
+                                <img class="farmer-photo-mini" src="images/sofia-mendes.jpg" alt="Sofia Guerreiro"> Sofia Guerreiro
+ 
+                                <span>Algarve</span>
+                            </div>
+ 
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+ 
+                        </div>
+ 
+                    </article>
+ 
+                    <!-- PRODUTO 5 -->
+                    <article class="product" data-categoria="Legumes" data-regiao="Ribatejo" data-agricultor="Maria do Carmo" data-preco="0.90" data-unidade="kg" data-stock="120" data-colheita="Colhida em Abril 2026" data-certificacao="Sem certificação específica" data-descricao="Batata nova de casca fina e polpa macia, ideal para cozer ou assar, colhida ainda jovem.">
+ 
+                        <div class="product-image">
+                            <img src="images/Batata.jpg" alt="Batata Amarela">
+                            <button class="favorite">♡</button>
+                        </div>
+ 
+                        <div class="product-info">
+ 
+                            <h3>Batata Nova</h3>
+ 
+                            <strong>€0,90 <small>/ kg</small></strong>
+ 
+                            <div class="farmer farmer-link" data-agricultor="Maria do Carmo">
+                                <img class="farmer-photo-mini" src="images/maria-carmo.jpg" alt="Maria do Carmo"> Maria do Carmo
+ 
+                                <span>Ribatejo</span>
+                            </div>
+ 
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+ 
+                        </div>
+ 
+                    </article>
+ 
+ 
+                    <!-- PRODUTO 6 -->
+                    <article class="product" data-categoria="Mel" data-regiao="Beira Interior" data-agricultor="António Mendes" data-preco="6.50" data-unidade="500g" data-stock="35" data-colheita="Extração de Maio 2026" data-certificacao="Denominação de Origem Protegida (DOP)" data-descricao="Mel monofloral de rosmaninho, com aroma intenso e sabor característico das serras da Beira Interior.">
+ 
+                        <div class="product-image">
+                            <img src="images/Mel.jpg" alt="Mel de Rosmaninho">
+                            <button class="favorite">♡</button>
+                        </div>
+ 
+                        <div class="product-info">
+ 
+                            <h3>Mel de Rosmaninho</h3>
+ 
+                            <strong>€6,50 <small>/ 500g</small></strong>
+ 
+                            <div class="farmer farmer-link" data-agricultor="António Mendes">
+                                <img class="farmer-photo-mini" src="images/antonio-mendes.jpg" alt="António Mendes"> António Mendes
+ 
+                                <span>Beira Interior</span>
+                            </div>
+ 
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+ 
+                        </div>
+ 
+                    </article>
+ 
+ 
+                    <!-- PRODUTO 7 -->
+                    <article class="product" data-categoria="Carnes" data-regiao="Trás-os-Montes" data-agricultor="Carlos Ribeiro" data-preco="14.90" data-unidade="kg" data-stock="25" data-colheita="Abate certificado" data-certificacao="Indicação Geográfica Protegida (IGP)" data-descricao="Carne de novilho barrosão criado em regime extensivo nas serras de Trás-os-Montes, com maturação controlada para garantir maciez e sabor.">
+ 
+                        <div class="product-image">
+                            <img src="images/Novilho.jpg" alt="Novilho Barrosão">
+                            <button class="favorite">♡</button>
+                        </div>
+ 
+                        <div class="product-info">
+ 
+                            <h3>Novilho Barrosão</h3>
+ 
+                            <strong>€14,90 <small>/ kg</small></strong>
+ 
+                            <div class="farmer farmer-link" data-agricultor="Carlos Ribeiro">
+                                <img class="farmer-photo-mini" src="images/carlos-ribeiro.jpg" alt="Carlos Ribeiro"> Carlos Ribeiro
+ 
+                                <span>Trás-os-Montes</span>
+                            </div>
+ 
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+ 
+                        </div>
+ 
+                    </article>
+ 
+                    <!-- PRODUTO 8 -->
+                    <article class="product" data-categoria="Azeite" data-regiao="Alentejo" data-agricultor="João Martins" data-preco="8.90" data-unidade="L" data-stock="50" data-colheita="Prensado em Novembro 2025" data-certificacao="Agricultura Biológica (BIO)" data-descricao="Azeite extra virgem de extração a frio, com acidez inferior a 0,5%, prensado a partir de azeitonas selecionadas.">
+ 
+                        <div class="product-image">
+                            <img src="images/Azeite.jpg" alt="Azeite Extra Virgem">
+                            <button class="favorite">♡</button>
+                        </div>
+ 
+                        <div class="product-info">
+ 
+                            <h3>Azeite Extra Virgem</h3>
+ 
+                            <strong>€8,90 <small>/ L</small></strong>
+ 
+                            <div class="farmer farmer-link" data-agricultor="João Martins">
+                                <img class="farmer-photo-mini" src="images/joao-martins.jpg" alt="João Martins"> João Martins
+ 
+                                <span>Alentejo</span>
+                            </div>
+ 
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+ 
+                        </div>
+ 
+                    </article>
+ 
+                    <!-- PRODUTO 9 -->
+                    <article class="product" data-categoria="Legumes" data-regiao="Ribatejo" data-agricultor="Maria do Carmo" data-preco="1.20" data-unidade="kg" data-stock="55" data-colheita="Colhida em Outubro 2025" data-certificacao="Sem certificação específica" data-descricao="Abóbora menina de polpa doce e firme, ideal para sopas, cremes e assados.">
+ 
+                        <div class="product-image">
+                            <img src="images/Abobora.jpg" alt="Abóbora Menina">
+                            <button class="favorite">♡</button>
+                        </div>
+ 
+                        <div class="product-info">
+ 
+                            <h3>Abóbora Menina</h3>
+ 
+                            <strong>€1,20 <small>/ kg</small></strong>
+ 
+                            <div class="farmer farmer-link" data-agricultor="Maria do Carmo">
+                                <img class="farmer-photo-mini" src="images/maria-carmo.jpg" alt="Maria do Carmo"> Maria do Carmo
+ 
+                                <span>Ribatejo</span>
+                            </div>
+ 
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+ 
+                        </div>
+ 
+                    </article>
+ 
+                    <!-- PRODUTO 10 -->
+                    <article class="product" data-categoria="Cereais" data-regiao="Ribatejo" data-agricultor="Maria do Carmo" data-preco="2.30" data-unidade="kg" data-stock="90" data-colheita="Colhido em Setembro 2025" data-certificacao="Produção Integrada" data-descricao="Arroz carolino tradicional da lezíria do Ribatejo, ideal para arroz de peixe, malandrinho e doces.">
+ 
+                        <div class="product-image">
+                            <img src="images/Arroz.jpg" alt="Arroz Carolino">
+                            <button class="favorite">♡</button>
+                        </div>
+ 
+                        <div class="product-info">
+ 
+                            <h3>Arroz Carolino</h3>
+ 
+                            <strong>€2,30 <small>/ kg</small></strong>
+ 
+                            <div class="farmer farmer-link" data-agricultor="Maria do Carmo">
+                                <img class="farmer-photo-mini" src="images/maria-carmo.jpg" alt="Maria do Carmo"> Maria do Carmo
+ 
+                                <span>Ribatejo</span>
+                            </div>
+ 
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+ 
+                        </div>
+ 
+                    </article>
+ 
+                    <!-- PRODUTO 11 -->
+                    <article class="product" data-categoria="Legumes" data-regiao="Alentejo" data-agricultor="João Martins" data-preco="0.95" data-unidade="kg" data-stock="70" data-colheita="Colhida em Agosto 2025" data-certificacao="Produção Integrada" data-descricao="Cebola doce alentejana, suave e ideal para consumo cru em saladas ou refogados.">
+ 
+                        <div class="product-image">
+                            <img src="images/Cebola.jpg" alt="Cebola Doce">
+                            <button class="favorite">♡</button>
+                        </div>
+ 
+                        <div class="product-info">
+ 
+                            <h3>Cebola Doce</h3>
+ 
+                            <strong>€0,95 <small>/ kg</small></strong>
+ 
+                            <div class="farmer farmer-link" data-agricultor="João Martins">
+                                <img class="farmer-photo-mini" src="images/joao-martins.jpg" alt="João Martins"> João Martins
+ 
+                                <span>Alentejo</span>
+                            </div>
+ 
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+ 
+                        </div>
+ 
+                    </article>
+ 
+                    <!-- PRODUTO 12 -->
+                    <article class="product" data-categoria="Legumes" data-regiao="Ribatejo" data-agricultor="Maria do Carmo" data-preco="1.10" data-unidade="kg" data-stock="65" data-colheita="Colhida em Março 2026" data-certificacao="Agricultura Biológica (BIO)" data-descricao="Cenoura biológica, doce e estaladiça, cultivada sem pesticidas sintéticos.">
+ 
+                        <div class="product-image">
+                            <img src="images/cenoura.jpg" alt="Cenoura Biológica">
+                            <button class="favorite">♡</button>
+                        </div>
+ 
+                        <div class="product-info">
+ 
+                            <h3>Cenoura Biológica</h3>
+ 
+                            <strong>€1,10 <small>/ kg</small></strong>
+ 
+                            <div class="farmer farmer-link" data-agricultor="Maria do Carmo">
+                                <img class="farmer-photo-mini" src="images/maria-carmo.jpg" alt="Maria do Carmo"> Maria do Carmo
+ 
+                                <span>Ribatejo</span>
+                            </div>
+ 
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+ 
+                        </div>
+ 
+                    </article>
+ 
+                    <!-- PRODUTO 13 -->
+                    <article class="product" data-categoria="Legumes" data-regiao="Alentejo" data-agricultor="João Martins" data-preco="1.40" data-unidade="kg" data-stock="40" data-colheita="Colhida em Junho 2026" data-certificacao="Agricultura Biológica (BIO)" data-descricao="Courgette biológica de casca fina, colhida ainda jovem para máxima suculência.">
+ 
+                        <div class="product-image">
+                            <img src="images/Courgette Biológica.jpg" alt="Courgette Biológica">
+                            <button class="favorite">♡</button>
+                        </div>
+ 
+                        <div class="product-info">
+ 
+                            <h3>Courgette Biológica</h3>
+ 
+                            <strong>€1,40 <small>/ kg</small></strong>
+ 
+                            <div class="farmer farmer-link" data-agricultor="João Martins">
+                                <img class="farmer-photo-mini" src="images/joao-martins.jpg" alt="João Martins"> João Martins
+ 
+                                <span>Alentejo</span>
+                            </div>
+ 
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+ 
+                        </div>
+ 
+                    </article>
+ 
+                    <!-- PRODUTO 14 -->
+                    <article class="product" data-categoria="Cereais" data-regiao="Trás-os-Montes" data-agricultor="Carlos Ribeiro" data-preco="3.20" data-unidade="kg" data-stock="38" data-colheita="Colhido em Setembro 2025" data-certificacao="Sem certificação específica" data-descricao="Feijão manteiga seco, de textura cremosa, ideal para feijoadas e guisados tradicionais.">
+ 
+                        <div class="product-image">
+                            <img src="images/Feijão.jpg" alt="Feijão Manteiga">
+                            <button class="favorite">♡</button>
+                        </div>
+ 
+                        <div class="product-info">
+ 
+                            <h3>Feijão Manteiga</h3>
+ 
+                            <strong>€3,20 <small>/ kg</small></strong>
+ 
+                            <div class="farmer farmer-link" data-agricultor="Carlos Ribeiro">
+                                <img class="farmer-photo-mini" src="images/carlos-ribeiro.jpg" alt="Carlos Ribeiro"> Carlos Ribeiro
+ 
+                                <span>Trás-os-Montes</span>
+                            </div>
+ 
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+ 
+                        </div>
+ 
+                    </article>
+ 
+                    <!-- PRODUTO 15 -->
+                    <article class="product" data-categoria="Ervas" data-regiao="Beira Interior" data-agricultor="António Mendes" data-preco="0.90" data-unidade="molho" data-stock="48" data-colheita="Colhida esta semana" data-certificacao="Agricultura Biológica (BIO)" data-descricao="Hortelã fresca de aroma intenso, ideal para chás, marinadas e pratos tradicionais.">
+ 
+                        <div class="product-image">
+                            <img src="images/Hortela.jpg" alt="Hortelã Fresca">
+                            <button class="favorite">♡</button>
+                        </div>
+ 
+                        <div class="product-info">
+ 
+                            <h3>Hortelã Fresca</h3>
+ 
+                            <strong>€0,90 <small>/ molho</small></strong>
+ 
+                            <div class="farmer farmer-link" data-agricultor="António Mendes">
+                                <img class="farmer-photo-mini" src="images/antonio-mendes.jpg" alt="António Mendes"> António Mendes
+ 
+                                <span>Beira Interior</span>
+                            </div>
+ 
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+ 
+                        </div>
+ 
+                    </article>
+ 
+                    <!-- PRODUTO 16 -->
+                    <article class="product" data-categoria="Frutas" data-regiao="Beira Interior" data-agricultor="António Mendes" data-preco="1.70" data-unidade="kg" data-stock="52" data-colheita="Colhida em Outubro 2025" data-certificacao="Produção Integrada" data-descricao="Maçã reineta de sabor ácido e aromático, tradicional das terras altas da Beira.">
+ 
+                        <div class="product-image">
+                            <img src="images/Maçã.jpg" alt="Maçã Reineta">
+                            <button class="favorite">♡</button>
+                        </div>
+ 
+                        <div class="product-info">
+ 
+                            <h3>Maçã Reineta</h3>
+ 
+                            <strong>€1,70 <small>/ kg</small></strong>
+ 
+                            <div class="farmer farmer-link" data-agricultor="António Mendes">
+                                <img class="farmer-photo-mini" src="images/antonio-mendes.jpg" alt="António Mendes"> António Mendes
+ 
+                                <span>Beira Interior</span>
+                            </div>
+ 
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+ 
+                        </div>
+ 
+                    </article>
+ 
+                    <!-- PRODUTO 17 -->
+                    <article class="product" data-categoria="Frutas" data-regiao="Algarve" data-agricultor="Sofia Guerreiro" data-preco="3.50" data-unidade="kg" data-stock="60" data-colheita="Colhidos em Abril 2026" data-certificacao="Produção Integrada" data-descricao="Morangos doces e perfumados do Algarve, colhidos no pico da época.">
+ 
+                        <div class="product-image">
+                            <img src="images/Morangos.jpg" alt="Morangos do Algarve">
+                            <button class="favorite">♡</button>
+                        </div>
+ 
+                        <div class="product-info">
+ 
+                            <h3>Morangos do Algarve</h3>
+ 
+                            <strong>€3,50 <small>/ kg</small></strong>
+ 
+                            <div class="farmer farmer-link" data-agricultor="Sofia Guerreiro">
+                                <img class="farmer-photo-mini" src="images/sofia-mendes.jpg" alt="Sofia Guerreiro"> Sofia Guerreiro
+ 
+                                <span>Algarve</span>
+                            </div>
+ 
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+ 
+                        </div>
+ 
+                    </article>
+ 
+                    <!-- PRODUTO 18 -->
+                    <article class="product" data-categoria="Frutas" data-regiao="Estremadura" data-agricultor="Rita Fonseca" data-preco="1.60" data-unidade="kg" data-stock="58" data-colheita="Colhida em Agosto 2025" data-certificacao="Denominação de Origem Protegida (DOP)" data-descricao="Pêra rocha suculenta e crocante, cultivada na região do Oeste com Denominação de Origem Protegida.">
+ 
+                        <div class="product-image">
+                            <img src="images/Pera.jpg" alt="Pêra Rocha">
+                            <button class="favorite">♡</button>
+                        </div>
+ 
+                        <div class="product-info">
+ 
+                            <h3>Pêra Rocha</h3>
+ 
+                            <strong>€1,60 <small>/ kg</small></strong>
+ 
+                            <div class="farmer farmer-link" data-agricultor="Rita Fonseca">
+                                <img class="farmer-photo-mini" src="images/rita-fonseca.jpg" alt="Rita Fonseca"> Rita Fonseca
+ 
+                                <span>Estremadura</span>
+                            </div>
+ 
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+ 
+                        </div>
+ 
+                    </article>
+ 
+                    <!-- PRODUTO 19 -->
+                    <article class="product" data-categoria="Laticínios" data-regiao="Beira Interior" data-agricultor="António Mendes" data-preco="4.50" data-unidade="un" data-stock="22" data-colheita="Produzido esta semana" data-certificacao="Sem certificação específica" data-descricao="Queijo fresco de leite de ovelha, cremoso e suave, ideal para barrar ou acompanhar fruta.">
+ 
+                        <div class="product-image">
+                            <img src="images/Queijo fresco.jpg" alt="Queijo Fresco">
+                            <button class="favorite">♡</button>
+                        </div>
+ 
+                        <div class="product-info">
+ 
+                            <h3>Queijo Fresco</h3>
+ 
+                            <strong>€4,50 <small>/ un</small></strong>
+ 
+                            <div class="farmer farmer-link" data-agricultor="António Mendes">
+                                <img class="farmer-photo-mini" src="images/antonio-mendes.jpg" alt="António Mendes"> António Mendes
+ 
+                                <span>Beira Interior</span>
+                            </div>
+ 
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+ 
+                        </div>
+ 
+                    </article>
+ 
+                    <!-- PRODUTO 20 -->
+                    <article class="product" data-categoria="Frutas" data-regiao="Douro" data-agricultor="Miguel Tavares" data-preco="2.80" data-unidade="kg" data-stock="44" data-colheita="Colhidas em Setembro 2025" data-certificacao="Produção Integrada" data-descricao="Uvas de mesa doces e sumarentas, colhidas nas encostas socalcadas do Douro.">
+ 
+                        <div class="product-image">
+                            <img src="images/Uvas.jpg" alt="Uvas de Mesa">
+                            <button class="favorite">♡</button>
+                        </div>
+ 
+                        <div class="product-info">
+ 
+                            <h3>Uvas de Mesa</h3>
+ 
+                            <strong>€2,80 <small>/ kg</small></strong>
+ 
+                            <div class="farmer farmer-link" data-agricultor="Miguel Tavares">
+                                <img class="farmer-photo-mini" src="images/miguel-tavares.jpg" alt="Miguel Tavares"> Miguel Tavares
+ 
+                                <span>Douro</span>
+                            </div>
+ 
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+ 
+                        </div>
+ 
+                    </article>
+ 
+                    <!-- PRODUTO 21 -->
+                    <article class="product" data-categoria="Frutas" data-regiao="Algarve" data-agricultor="Sofia Guerreiro" data-preco="3.90" data-unidade="kg" data-stock="36" data-colheita="Colhido em Julho 2026" data-certificacao="Produção Integrada" data-descricao="Ananás cultivado em estufa no Algarve, doce e aromático, colhido no ponto ideal de maturação.">
+
+                        <div class="product-image">
+                            <img src="images/ananas.jpg" alt="Ananás">
+                            <button class="favorite">♡</button>
+                        </div>
+
+                        <div class="product-info">
+
+                            <h3>Ananás</h3>
+
+                            <strong>€3,90 <small>/ kg</small></strong>
+
+                            <div class="farmer farmer-link" data-agricultor="Sofia Guerreiro">
+                                <img class="farmer-photo-mini" src="images/sofia-mendes.jpg" alt="Sofia Guerreiro"> Sofia Guerreiro
+
+                                <span>Algarve</span>
+                            </div>
+
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+
+                        </div>
+
+                    </article>
+
+                    <!-- PRODUTO 22 -->
+                    <article class="product" data-categoria="Frutas" data-regiao="Estremadura" data-agricultor="Rita Fonseca" data-preco="4.50" data-unidade="kg" data-stock="28" data-colheita="Colhida em Agosto 2025" data-certificacao="Sem certificação específica" data-descricao="Goiaba fresca de polpa doce e perfumada, cultivada em pomar experimental da região Oeste.">
+
+                        <div class="product-image">
+                            <img src="images/goiaba.jpg" alt="Goiaba">
+                            <button class="favorite">♡</button>
+                        </div>
+
+                        <div class="product-info">
+
+                            <h3>Goiaba</h3>
+
+                            <strong>€4,50 <small>/ kg</small></strong>
+
+                            <div class="farmer farmer-link" data-agricultor="Rita Fonseca">
+                                <img class="farmer-photo-mini" src="images/rita-fonseca.jpg" alt="Rita Fonseca"> Rita Fonseca
+
+                                <span>Estremadura</span>
+                            </div>
+
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+
+                        </div>
+
+                    </article>
+
+                    <!-- PRODUTO 23 -->
+                    <article class="product" data-categoria="Frutas" data-regiao="Ribatejo" data-agricultor="Maria do Carmo" data-preco="0.80" data-unidade="kg" data-stock="95" data-colheita="Colhida em Julho 2025" data-certificacao="Produção Integrada" data-descricao="Melancia doce e sumarenta, cultivada nas terras férteis do Ribatejo durante o verão.">
+
+                        <div class="product-image">
+                            <img src="images/melancia.jpg" alt="Melancia">
+                            <button class="favorite">♡</button>
+                        </div>
+
+                        <div class="product-info">
+
+                            <h3>Melancia</h3>
+
+                            <strong>€0,80 <small>/ kg</small></strong>
+
+                            <div class="farmer farmer-link" data-agricultor="Maria do Carmo">
+                                <img class="farmer-photo-mini" src="images/maria-carmo.jpg" alt="Maria do Carmo"> Maria do Carmo
+
+                                <span>Ribatejo</span>
+                            </div>
+
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+
+                        </div>
+
+                    </article>
+
+                    <!-- PRODUTO 24 -->
+                    <article class="product" data-categoria="Frutas" data-regiao="Algarve" data-agricultor="Sofia Guerreiro" data-preco="5.20" data-unidade="kg" data-stock="20" data-colheita="Colhida em Junho 2026" data-certificacao="Sem certificação específica" data-descricao="Papaia cultivada em microclima protegido no Algarve, polpa macia e doce, rica em vitaminas.">
+
+                        <div class="product-image">
+                            <img src="images/papaia.jpg" alt="Papaia">
+                            <button class="favorite">♡</button>
+                        </div>
+
+                        <div class="product-info">
+
+                            <h3>Papaia</h3>
+
+                            <strong>€5,20 <small>/ kg</small></strong>
+
+                            <div class="farmer farmer-link" data-agricultor="Sofia Guerreiro">
+                                <img class="farmer-photo-mini" src="images/sofia-mendes.jpg" alt="Sofia Guerreiro"> Sofia Guerreiro
+
+                                <span>Algarve</span>
+                            </div>
+
+                            <button class="add">
+                                🛒 Adicionar
+                            </button>
+
+                        </div>
+
+                    </article>
+
+                    <p class="no-results" style="display:none;">Nenhum produto encontrado com estes filtros.</p>
+ 
+                </div>
+ 
+            </main>
+ 
+        </div>
+ 
+    </section>
+ 
+ 
+    <!-- ===========================
+         PÁGINA: SOBRE NÓS
+    ============================ -->
+    <section id="sobre" class="page">
+ 
+        <div class="section-block">
+            <h2 class="page-title">Sobre Nós</h2>
+ 
+            <p class="lead-text">
+                O AgroMercado é uma plataforma marketplace agroalimentar que conecta agricultores
+                locais a compradores profissionais e consumidores finais. Funcionamos como uma ponte
+                entre a produção agrícola e os canais de distribuição, facilitando a divulgação,
+                negociação e comercialização de produtos frescos e de qualidade.
+            </p>
+ 
+            <div class="objetivos">
+ 
+                <div class="objetivo-card">
+                    <h4>🌱 Apoiar os agricultores</h4>
+                    <p>Divulgação dos produtos sem necessidade de registo — a nossa equipa trata da publicação.</p>
+                </div>
+ 
+                <div class="objetivo-card">
+                    <h4>🤝 Ligar compradores e agricultores</h4>
+                    <p>Negociação directa entre produtores e compradores: supermercados, hotéis, restaurantes e exportadores.</p>
+                </div>
+ 
+                <div class="objetivo-card">
+                    <h4>🌍 Construir uma rede real</h4>
+                    <p>Um ecossistema sustentável de compra e venda de produtos agrícolas locais.</p>
+                </div>
+ 
+                <div class="objetivo-card">
+                    <h4>🚚 Apoiar a logística</h4>
+                    <p>Indicamos transportadores e parceiros logísticos para a entrega dos produtos.</p>
+                </div>
+ 
+            </div>
+        </div>
+ 
+    </section>
+ 
+ 
+    <!-- ===========================
+         PÁGINA: COMO FUNCIONA
+    ============================ -->
+    <section id="como-funciona" class="page">
+ 
+        <div class="section-block">
+            <h2 class="page-title">Como Funciona</h2>
+ 
+            <div class="steps">
+ 
+                <div class="step-card">
+                    <div class="step-number">1</div>
+                    <h4>Escolha Produtos</h4>
+                    <p>Navegue pelo catálogo e identifique os produtos que interessam ao seu negócio ou à sua mesa.</p>
+                </div>
+ 
+                <div class="step-card">
+                    <div class="step-number">2</div>
+                    <h4>Faça o Pedido</h4>
+                    <p>Adicione ao carrinho e envie o pedido com as quantidades necessárias — sem registo obrigatório.</p>
+                </div>
+ 
+                <div class="step-card">
+                    <div class="step-number">3</div>
+                    <h4>Receba em Casa</h4>
+                    <p>A logística é organizada pela plataforma em parceria com transportadores locais.</p>
+                </div>
+ 
+            </div>
+        </div>
+ 
+    </section>
+ 
+ 
+    <!-- ===========================
+         PÁGINA: CONTACTO
+    ============================ -->
+    <section id="contacto" class="page">
+ 
+        <div class="section-block contacto-block">
+            <h2 class="page-title">Contacto</h2>
+ 
+            <div class="contacto-grid">
+ 
+                <form class="contact-form" id="contact-form">
+                    <label>
+                        Nome Completo
+                        <input type="text" placeholder="O seu nome" required>
+                    </label>
+ 
+                    <label>
+                        Email
+                        <input type="email" placeholder="oseu@email.com" required>
+                    </label>
+ 
+                    <label>
+                        Mensagem
+                        <textarea rows="5" placeholder="Como podemos ajudar?" required></textarea>
+                    </label>
+ 
+                    <button type="submit" class="clear">Enviar Mensagem</button>
+ 
+                    <p class="form-feedback"></p>
+                </form>
+ 
+                <div class="contact-info">
+                    <p>📧 geral@agromercado.pt</p>
+                    <p>📞 +351 912 345 678</p>
+                    <p>📍 Portugal</p>
+                </div>
+ 
+            </div>
+        </div>
+ 
+    </section>
+ 
+    <!-- ===========================
+         PÁGINA: PERFIL DO AGRICULTOR
+         (preenchida dinamicamente pelo app.js ao clicar num agricultor)
+    ============================ -->
+    <section id="perfil-agricultor" class="page">
+ 
+        <button class="back-link" data-target="catalogo">← Voltar ao Catálogo</button>
+ 
+        <div class="farmer-banner">
+            <div class="farmer-avatar-circle" id="perfil-avatar">👤</div>
+ 
+            <div class="farmer-banner-info">
+                <h2 id="perfil-nome">Nome do Agricultor</h2>
+                <p class="perfil-localizacao">📍 <span id="perfil-localizacao">—</span></p>
+                <p class="perfil-rating" id="perfil-rating">★★★★★ <span id="perfil-rating-text"></span></p>
+ 
+                <div class="perfil-contacto-btns">
+                    <a href="#" class="contact-btn" id="perfil-email">✉ Email</a>
+                    <a href="#" class="contact-btn" id="perfil-telefone">📞 Telefone</a>
+                    <a href="#" class="contact-btn" id="perfil-whatsapp">💬 WhatsApp</a>
+                </div>
+            </div>
+        </div>
+ 
+        <div class="perfil-grid">
+ 
+            <div class="perfil-produtos">
+                <h3 class="section-title">
+                    Produtos
+                    <span id="perfil-produtos-count" class="perfil-count"></span>
+                </h3>
+ 
+                <div class="products perfil-products-grid" id="perfil-products"></div>
+            </div>
+ 
+            <aside class="perfil-sidebar">
+ 
+                <div class="perfil-box">
+                    <h4>🌿 Sobre a Exploração</h4>
+                    <p id="perfil-bio">—</p>
+                </div>
+ 
+                <div class="perfil-box">
+                    <h4>🏅 Certificações</h4>
+                    <div class="perfil-certs" id="perfil-certs"></div>
+                </div>
+ 
+                <div class="perfil-box">
+                    <h4>📇 Contactos</h4>
+                    <p>📞 <span id="perfil-contacto-tel">—</span></p>
+                    <p>✉ <span id="perfil-contacto-email">—</span></p>
+                    <p>📍 <span id="perfil-contacto-morada">—</span></p>
+                </div>
+ 
+            </aside>
+ 
+        </div>
+ 
+    </section>
+ 
+    <!-- ===========================
+         PÁGINA: CARRINHO E CHECKOUT
+         (preenchida dinamicamente pelo app.js)
+    ============================ -->
+    <section id="carrinho" class="page">
+ 
+        <div class="carrinho-grid">
+ 
+            <div class="carrinho-box">
+                <h3 class="carrinho-title">🛒 Carrinho de Compras</h3>
+ 
+                <div id="carrinho-vazio" class="carrinho-vazio" style="display:none;">
+                    O seu carrinho está vazio. <button class="link-btn" data-target="catalogo">Ver Catálogo →</button>
+                </div>
+ 
+                <table class="carrinho-table" id="carrinho-table">
+                    <thead>
+                        <tr>
+                            <th>Produto</th>
+                            <th>Produtor</th>
+                            <th>Quantidade</th>
+                            <th>Preço Unit.</th>
+                            <th>Subtotal</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="carrinho-itens"></tbody>
+                </table>
+ 
+                <div class="carrinho-summary">
+                    <div class="summary-row">
+                        <span>Subtotal dos Produtos</span>
+                        <span id="carrinho-subtotal">€0,00</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Taxa de Entrega</span>
+                        <span>€0,00</span>
+                    </div>
+                    <div class="summary-row total">
+                        <span>Total a Pagar</span>
+                        <span id="carrinho-total">€0,00</span>
+                    </div>
+                </div>
+ 
+                <button class="back-link" data-target="catalogo">← Continuar a Comprar</button>
+            </div>
+ 
+            <div class="carrinho-box checkout-box">
+                <h3 class="carrinho-title">📋 Finalizar Encomenda</h3>
+ 
+                <p class="checkout-note">⚡ Sem registo obrigatório — encomende em segundos</p>
+ 
+                <form id="checkout-form" class="checkout-form">
+ 
+                    <label>
+                        Nome Completo *
+                        <input type="text" name="nome" placeholder="Ex.: João Silva" required>
+                    </label>
+ 
+                    <div class="form-row">
+                        <label>
+                            Email *
+                            <input type="email" name="email" placeholder="Ex.: joao.silva@email.com" required>
+                        </label>
+ 
+                        <label>
+                            Telefone
+                            <input type="tel" name="telefone" placeholder="Ex.: 912 345 678">
+                        </label>
+                    </div>
+ 
+                    <label>
+                        Tipo de Cliente *
+                        <select name="tipo" required>
+                            <option value="">Selecione uma opção</option>
+                            <option value="Individual">Individual</option>
+                            <option value="Supermercado">Supermercado</option>
+                            <option value="Restaurante">Restaurante</option>
+                            <option value="Hotel">Hotel</option>
+                            <option value="Exportador">Exportador</option>
+                            <option value="Outro">Outro</option>
+                        </select>
+                    </label>
+ 
+                    <label>
+                        Morada de Entrega
+                        <textarea name="morada" rows="3" placeholder="Rua, número, andar (se aplicável), código postal, localidade"></textarea>
+                    </label>
+ 
+                    <label>
+                        Notas (opcional)
+                        <textarea name="notas" rows="2" placeholder="Alguma informação adicional sobre a entrega ou produtos?"></textarea>
+                    </label>
+ 
+                    <button type="submit" class="clear checkout-submit">📨 Enviar Encomenda</button>
+ 
+                    <p class="checkout-feedback" id="checkout-feedback"></p>
+ 
+                    <p class="checkout-privacy">🔒 Os seus dados são utilizados apenas para processar esta encomenda.</p>
+                </form>
+            </div>
+ 
+        </div>
+ 
+    </section>
+ 
+    <!-- ===========================
+         PÁGINA: DETALHE DO PRODUTO
+         (preenchida dinamicamente pelo app.js)
+    ============================ -->
+    <section id="produto-detalhe" class="page">
+ 
+        <button class="back-link" data-target="catalogo">← Voltar ao Catálogo</button>
+ 
+        <div class="detalhe-grid">
+ 
+            <!-- GALERIA -->
+            <div class="detalhe-galeria">
+                <div class="detalhe-imagem-principal">
+                    <img id="detalhe-imagem" src="" alt="">
+                </div>
+            </div>
+ 
+            <!-- INFORMAÇÃO -->
+            <div class="detalhe-info">
+ 
+                <span class="detalhe-categoria" id="detalhe-categoria-badge"></span>
+ 
+                <h2 id="detalhe-nome">Nome do Produto</h2>
+ 
+                <p class="detalhe-descricao" id="detalhe-descricao">—</p>
+ 
+                <div class="detalhe-preco-linha">
+                    <strong id="detalhe-preco">€0,00</strong>
+                    <span id="detalhe-preco-unidade">/ kg</span>
+                </div>
+ 
+                <p class="detalhe-stock" id="detalhe-stock">—</p>
+ 
+                <div class="detalhe-farmer farmer-link" id="detalhe-farmer">
+                    <span id="detalhe-farmer-avatar">👤</span>
+                    <div>
+                        <span id="detalhe-farmer-nome">—</span>
+                        <span class="ver-perfil">Ver Perfil →</span>
+                    </div>
+                </div>
+ 
+                <div class="detalhe-selector">
+ 
+                    <div class="detalhe-qtd">
+                        <label>Quantidade</label>
+                        <div class="qty-control">
+                            <button type="button" class="detail-qty-minus">−</button>
+                            <span id="detalhe-quantidade">1</span>
+                            <button type="button" class="detail-qty-plus">+</button>
+                        </div>
+                    </div>
+ 
+                    <div class="detalhe-unidade">
+                        <label>Unidade</label>
+                        <select id="detalhe-unidade-select">
+                            <option id="detalhe-unidade-option">kg</option>
+                        </select>
+                    </div>
+ 
+                </div>
+ 
+                <button class="add detalhe-add-btn" id="detalhe-add-btn">
+                    🛒 Adicionar ao Carrinho
+                </button>
+ 
+                <table class="detalhe-tabela">
+                    <tr>
+                        <td>Categoria</td>
+                        <td id="detalhe-tab-categoria">—</td>
+                    </tr>
+                    <tr>
+                        <td>Região</td>
+                        <td id="detalhe-tab-regiao">—</td>
+                    </tr>
+                    <tr>
+                        <td>Colheita</td>
+                        <td id="detalhe-tab-colheita">—</td>
+                    </tr>
+                    <tr>
+                        <td>Certificação</td>
+                        <td id="detalhe-tab-certificacao">—</td>
+                    </tr>
+                </table>
+ 
+            </div>
+ 
+        </div>
+ 
+        <!-- PRODUTOS RELACIONADOS -->
+        <div class="section-block">
+            <h3 class="section-title">Produtos Relacionados</h3>
+            <div class="products" id="detalhe-relacionados"></div>
+        </div>
+ 
+    </section>
+ 
+ 
+    <!-- ===========================
+         PÁGINA: PARCEIROS LOGÍSTICOS
+    ============================ -->
+    <section id="parceiros" class="page">
+ 
+        <div class="section-block">
+ 
+            <h2 class="page-title">Parceiros Logísticos</h2>
+ 
+            <p class="lead-text">
+                Rede de transportadores que garantem a entrega dos produtos desde a exploração agrícola
+                até à porta do comprador. Contacte diretamente o parceiro mais próximo da sua zona.
+            </p>
+ 
+            <div class="parceiros-grid">
+ 
+                <div class="parceiro-card">
+                    <div class="parceiro-logo">🚛</div>
+                    <h4>FrescoExpress</h4>
+                    <p class="parceiro-contacto-nome">Contacto: Ricardo Almeida</p>
+ 
+                    <div class="parceiro-info">
+                        <span>📞 +351 913 456 789</span>
+                        <span>✉ geral@frescoexpress.pt</span>
+                    </div>
+ 
+                    <div class="parceiro-regioes">
+                        <span class="tag">Alentejo</span>
+                        <span class="tag">Ribatejo</span>
+                        <span class="tag">Estremadura</span>
+                    </div>
+ 
+                    <p class="parceiro-servico">🧊 Transporte refrigerado para hortícolas e laticínios, entregas em 24h.</p>
+ 
+                    <a href="mailto:geral@frescoexpress.pt" class="contact-btn dark">Contactar</a>
+                </div>
+ 
+                <div class="parceiro-card">
+                    <div class="parceiro-logo">📦</div>
+                    <h4>Transportes Serra Verde</h4>
+                    <p class="parceiro-contacto-nome">Contacto: Beatriz Nunes</p>
+ 
+                    <div class="parceiro-info">
+                        <span>📞 +351 916 222 555</span>
+                        <span>✉ apoio@serraverde.pt</span>
+                    </div>
+ 
+                    <div class="parceiro-regioes">
+                        <span class="tag">Beira Interior</span>
+                        <span class="tag">Trás-os-Montes</span>
+                    </div>
+ 
+                    <p class="parceiro-servico">📦 Transporte seco para mel, queijo e cereais, com rotas semanais fixas.</p>
+ 
+                    <a href="mailto:apoio@serraverde.pt" class="contact-btn dark">Contactar</a>
+                </div>
+ 
+                <div class="parceiro-card">
+                    <div class="parceiro-logo">🚚</div>
+                    <h4>AlgarLog</h4>
+                    <p class="parceiro-contacto-nome">Contacto: Miguel Costa</p>
+ 
+                    <div class="parceiro-info">
+                        <span>📞 +351 918 777 111</span>
+                        <span>✉ contacto@algarlog.pt</span>
+                    </div>
+ 
+                    <div class="parceiro-regioes">
+                        <span class="tag">Algarve</span>
+                        <span class="tag">Alentejo</span>
+                    </div>
+ 
+                    <p class="parceiro-servico">⚡ Serviço expresso para frutas e citrinos, entregas no próprio dia.</p>
+ 
+                    <a href="mailto:contacto@algarlog.pt" class="contact-btn dark">Contactar</a>
+                </div>
+ 
+                <div class="parceiro-card">
+                    <div class="parceiro-logo">🧊</div>
+                    <h4>NortRefrigera</h4>
+                    <p class="parceiro-contacto-nome">Contacto: Sofia Pinto</p>
+ 
+                    <div class="parceiro-info">
+                        <span>📞 +351 919 333 888</span>
+                        <span>✉ info@nortrefrigera.pt</span>
+                    </div>
+ 
+                    <div class="parceiro-regioes">
+                        <span class="tag">Trás-os-Montes</span>
+                        <span class="tag">Douro</span>
+                    </div>
+ 
+                    <p class="parceiro-servico">🧊 Frio e congelado para carnes e laticínios, com controlo de temperatura.</p>
+ 
+                    <a href="mailto:info@nortrefrigera.pt" class="contact-btn dark">Contactar</a>
+                </div>
+ 
+            </div>
+ 
+        </div>
+ 
+    </section>
+ 
+ 
+    <!-- ===========================
+         PÁGINA: COMPRADORES PROFISSIONAIS
+    ============================ -->
+    <section id="compradores" class="page">
+ 
+        <div class="hero compradores-hero">
+            <div class="hero-content">
+                <h2>Compras B2B para o seu negócio</h2>
+                <p>Supermercados, hotéis, restaurantes e exportadores: acesso direto a produtos frescos, com apoio logístico dedicado.</p>
+                <button class="cta-btn" data-target="catalogo">Explorar Catálogo</button>
+            </div>
+        </div>
+ 
+        <div class="section-block">
+            <h3 class="section-title">Como Funciona</h3>
+ 
+            <div class="steps">
+                <div class="step-card">
+                    <div class="step-number">1</div>
+                    <h4>Escolha Produtos</h4>
+                    <p>Navegue pelo catálogo e identifique os produtos que interessam ao seu negócio.</p>
+                </div>
+ 
+                <div class="step-card">
+                    <div class="step-number">2</div>
+                    <h4>Faça o Pedido</h4>
+                    <p>Adicione ao carrinho e envie o pedido com as quantidades necessárias.</p>
+                </div>
+ 
+                <div class="step-card">
+                    <div class="step-number">3</div>
+                    <h4>Receba em Casa</h4>
+                    <p>A logística é organizada pela plataforma em parceria com transportadores.</p>
+                </div>
+            </div>
+        </div>
+ 
+        <div class="section-block alt">
+            <h3 class="section-title">Benefícios</h3>
+ 
+            <div class="objetivos">
+                <div class="objetivo-card">
+                    <h4>🌾 Produtos frescos</h4>
+                    <p>Directamente do produtor, sem intermediários.</p>
+                </div>
+                <div class="objetivo-card">
+                    <h4>💶 Preços justos</h4>
+                    <p>Preços transparentes, sem custos escondidos.</p>
+                </div>
+                <div class="objetivo-card">
+                    <h4>🚚 Entrega garantida</h4>
+                    <p>Apoio logístico em toda a operação.</p>
+                </div>
+                <div class="objetivo-card">
+                    <h4>📞 Suporte dedicado</h4>
+                    <p>Acompanhamento próximo para encomendas B2B.</p>
+                </div>
+                <div class="objetivo-card">
+                    <h4>🔁 Encomendas recorrentes</h4>
+                    <p>Programe entregas semanais ou mensais automáticas.</p>
+                </div>
+                <div class="objetivo-card">
+                    <h4>🏅 Certificação de qualidade</h4>
+                    <p>Produtos com selo BIO, DOP e IGP.</p>
+                </div>
+            </div>
+        </div>
+ 
+        <div class="section-block contacto-block">
+            <h3 class="section-title">Contacto B2B</h3>
+ 
+            <div class="contacto-grid">
+ 
+                <form class="contact-form" id="b2b-form">
+                    <label>
+                        Nome da Empresa *
+                        <input type="text" name="empresa" placeholder="Ex.: Supermercados Boa Mesa" required>
+                    </label>
+ 
+                    <div class="form-row">
+                        <label>
+                            Tipo de Comprador *
+                            <select name="tipo" required>
+                                <option value="">Selecione uma opção</option>
+                                <option value="Supermercado">Supermercado</option>
+                                <option value="Hotel">Hotel</option>
+                                <option value="Restaurante">Restaurante</option>
+                                <option value="Exportador">Exportador</option>
+                            </select>
+                        </label>
+ 
+                        <label>
+                            Pessoa de Contacto *
+                            <input type="text" name="contacto" placeholder="Ex.: Ana Ferreira" required>
+                        </label>
+                    </div>
+ 
+                    <div class="form-row">
+                        <label>
+                            Email Corporativo *
+                            <input type="email" name="email" placeholder="Ex.: compras@empresa.pt" required>
+                        </label>
+ 
+                        <label>
+                            Telefone
+                            <input type="tel" name="telefone" placeholder="Ex.: 912 345 678">
+                        </label>
+                    </div>
+ 
+                    <label>
+                        Localização da Empresa
+                        <input type="text" name="localizacao" placeholder="Ex.: Lisboa">
+                    </label>
+ 
+                    <label>
+                        Mensagem / Tipo de Produtos Pretendidos
+                        <textarea rows="4" name="mensagem" placeholder="Descreva as suas necessidades de compra"></textarea>
+                    </label>
+ 
+                    <button type="submit" class="clear">Enviar Pedido de Parceria</button>
+ 
+                    <p class="form-feedback" id="b2b-feedback"></p>
+                </form>
+ 
+                <div class="contact-info">
+                    <p>📧 b2b@agromercado.pt</p>
+                    <p>📞 +351 912 345 678</p>
+                    <p>🕘 Seg–Sex, 9h–18h</p>
+                </div>
+ 
+            </div>
+        </div>
+ 
+    </section>
+ 
+ 
+    <!-- ===========================
+         PÁGINA: PAINEL DE ADMINISTRAÇÃO
+    ============================ -->
+    <section id="admin" class="page">
+ 
+        <div class="admin-layout">
+ 
+            <!-- MENU LATERAL -->
+            <aside class="admin-sidebar">
+                <div class="admin-logo">🌱 AgroMercado <span>Admin</span></div>
+                <p id="backend-status" class="backend-status">A verificar ligação ao servidor…</p>
+ 
+                <nav class="admin-menu">
+                    <a href="#" class="admin-link active" data-panel="dashboard">📊 Dashboard</a>
+                    <a href="#" class="admin-link" data-panel="agricultores">🌾 Agricultores</a>
+                    <a href="#" class="admin-link" data-panel="produtos">📦 Produtos</a>
+                    <a href="#" class="admin-link" data-panel="pedidos">🧾 Pedidos</a>
+                    <a href="#" class="admin-link" data-panel="parceiros-admin">🚚 Parceiros Logísticos</a>
+                    <a href="#" class="admin-link" data-panel="compradores-admin">🏢 Compradores</a>
+                    <a href="#" class="admin-link" data-panel="configuracoes">⚙️ Configurações</a>
+                </nav>
+ 
+                <button class="back-link admin-exit" data-target="catalogo">← Sair do Painel</button>
+            </aside>
+ 
+            <!-- CONTEÚDO -->
+            <main class="admin-content">
+ 
+                <!-- DASHBOARD -->
+                <div class="admin-panel active" id="panel-dashboard">
+ 
+                    <h2 class="page-title">Dashboard</h2>
+                    <p class="lead-text">Bem-vindo ao painel de administração do AgroMercado.</p>
+ 
+                    <div class="admin-stats">
+                        <div class="stat-card">
+                            <span class="stat-icon">🌾</span>
+                            <strong id="stat-agricultores">7</strong>
+                            <span>Agricultores</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-icon">📦</span>
+                            <strong id="stat-produtos">24</strong>
+                            <span>Produtos Ativos</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-icon">🧾</span>
+                            <strong id="stat-pedidos">0</strong>
+                            <span>Pedidos Pendentes</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-icon">🚚</span>
+                            <strong>4</strong>
+                            <span>Parceiros Ativos</span>
+                        </div>
+                    </div>
+ 
+                    <div class="admin-row">
+ 
+                        <div class="admin-block">
+                            <div class="admin-block-header">
+                                <h3 class="section-title">Pedidos Recentes</h3>
+                                <a href="#" class="quick-action-link" data-panel="pedidos">Ver todos os pedidos →</a>
+                            </div>
+ 
+                            <table class="admin-table" id="admin-pedidos-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Cliente</th>
+                                        <th>Total</th>
+                                        <th>Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-pedidos-body">
+                                    <tr>
+                                        <td colspan="4" class="admin-empty">Ainda não há pedidos registados.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+ 
+                        <div class="admin-block">
+                            <h3 class="section-title">Vendas por Categoria</h3>
+                            <div id="admin-categoria-chart" class="categoria-chart">
+                                <p class="admin-empty-inline">Ainda sem vendas registadas.</p>
+                            </div>
+                        </div>
+ 
+                    </div>
+ 
+                    <h3 class="section-title">⚡ Ações Rápidas</h3>
+ 
+                    <div class="quick-actions">
+                        <button class="quick-action-card" data-panel="agricultores">
+                            <span>👤➕ Adicionar Agricultor</span>
+                            <span>→</span>
+                        </button>
+                        <button class="quick-action-card" data-panel="produtos">
+                            <span>📦 Novo Produto</span>
+                            <span>→</span>
+                        </button>
+                        <button class="quick-action-card" data-panel="pedidos">
+                            <span>🧾 Gerir Pedidos</span>
+                            <span>→</span>
+                        </button>
+                    </div>
+ 
+                </div>
+ 
+                <!-- AGRICULTORES -->
+                <div class="admin-panel" id="panel-agricultores">
+                    <div class="admin-block-header">
+                        <h2 class="page-title" style="margin-bottom:0;">Agricultores</h2>
+                        <button class="quick-action-link" id="novo-agricultor-btn">➕ Novo Agricultor</button>
+                    </div>
+                    <p class="lead-text-sm" id="agricultores-offline-note" style="display:none;">🟡 Servidor offline — esta lista é só de leitura. Liga o backend para editar.</p>
+
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th>Região</th>
+                                <th>Produtos</th>
+                                <th>Avaliação</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-agricultores-body"></tbody>
+                    </table>
+                </div>
+
+                <!-- PRODUTOS -->
+                <div class="admin-panel" id="panel-produtos">
+                    <div class="admin-block-header">
+                        <h2 class="page-title" style="margin-bottom:0;">Produtos</h2>
+                        <button class="quick-action-link" id="novo-produto-btn">➕ Novo Produto</button>
+                    </div>
+                    <p class="lead-text-sm" id="produtos-offline-note" style="display:none;">🟡 Servidor offline — esta lista é só de leitura. Liga o backend para editar.</p>
+
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Produto</th>
+                                <th>Categoria</th>
+                                <th>Agricultor</th>
+                                <th>Preço</th>
+                                <th>Stock</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-produtos-body"></tbody>
+                    </table>
+                </div>
+
+                <!-- PEDIDOS -->
+                <div class="admin-panel" id="panel-pedidos">
+                    <h2 class="page-title">Pedidos</h2>
+                    <p class="lead-text-sm">💡 Clique no estado de um pedido para o avançar (Pendente → Confirmado → Em Curso → Concluído).</p>
+ 
+                    <table class="admin-table" id="admin-pedidos-full-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Cliente</th>
+                                <th>Tipo</th>
+                                <th>Itens</th>
+                                <th>Total</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-pedidos-full-body">
+                            <tr>
+                                <td colspan="6" class="admin-empty">Ainda não há pedidos registados. Finalize uma encomenda no site para a ver aqui.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+ 
+                <!-- PARCEIROS -->
+                <div class="admin-panel" id="panel-parceiros-admin">
+                    <h2 class="page-title">Parceiros Logísticos</h2>
+ 
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Empresa</th>
+                                <th>Contacto</th>
+                                <th>Regiões</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>FrescoExpress</td><td>Ricardo Almeida</td><td>Alentejo, Ribatejo, Estremadura</td></tr>
+                            <tr><td>Transportes Serra Verde</td><td>Beatriz Nunes</td><td>Beira Interior, Trás-os-Montes</td></tr>
+                            <tr><td>AlgarLog</td><td>Miguel Costa</td><td>Algarve, Alentejo</td></tr>
+                            <tr><td>NortRefrigera</td><td>Sofia Pinto</td><td>Trás-os-Montes, Douro</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+ 
+                <!-- COMPRADORES -->
+                <div class="admin-panel" id="panel-compradores-admin">
+                    <h2 class="page-title">Compradores Profissionais</h2>
+ 
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Empresa</th>
+                                <th>Tipo</th>
+                                <th>Contacto</th>
+                                <th>Email</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-compradores-body">
+                            <tr>
+                                <td colspan="4" class="admin-empty">Ainda não há pedidos de parceria B2B registados.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+ 
+                <!-- CONFIGURAÇÕES -->
+                <div class="admin-panel" id="panel-configuracoes">
+                    <h2 class="page-title">Configurações</h2>
+                    <p class="lead-text">Definições gerais da plataforma AgroMercado.</p>
+ 
+                    <div class="config-grid">
+ 
+                        <div class="perfil-box">
+                            <h4>🏪 Informação da Plataforma</h4>
+                            <label class="config-field">
+                                Nome da Plataforma
+                                <input type="text" value="AgroMercado">
+                            </label>
+                            <label class="config-field">
+                                Email de Contacto
+                                <input type="email" value="geral@agromercado.pt">
+                            </label>
+                            <label class="config-field">
+                                Slogan
+                                <input type="text" value="Do campo para a sua mesa">
+                            </label>
+                        </div>
+ 
+                        <div class="perfil-box">
+                            <h4>🚚 Entregas</h4>
+                            <label class="config-field">
+                                Taxa de entrega base (€)
+                                <input type="number" value="0" step="0.5">
+                            </label>
+                            <label class="config-toggle">
+                                <input type="checkbox" checked>
+                                Registo obrigatório para comprar
+                            </label>
+                            <label class="config-toggle">
+                                <input type="checkbox" checked>
+                                Notificar agricultor por email em cada pedido
+                            </label>
+                        </div>
+ 
+                    </div>
+ 
+                    <button class="clear config-save-btn" id="config-save-btn">💾 Guardar Alterações</button>
+                    <p class="checkout-feedback" id="config-feedback"></p>
+                </div>
+ 
+            </main>
+ 
+ 
+        </div>
+ 
+    </section>
+ 
+ 
+    <!-- RODAPÉ -->
+    <footer class="footer">
+        <div class="footer-cols">
+            <div class="footer-col">
+                <h4>🌱 AgroMercado</h4>
+                <p>Do campo para a sua mesa.</p>
+            </div>
+ 
+            <div class="footer-col">
+                <h4>Navegação</h4>
+                <a href="#inicio" data-target="inicio">Início</a>
+                <a href="#catalogo" data-target="catalogo">Catálogo</a>
+                <a href="#sobre" data-target="sobre">Sobre Nós</a>
+                <a href="#contacto" data-target="contacto">Contacto</a>
+            </div>
+ 
+            <div class="footer-col">
+                <h4>Parceiros</h4>
+                <a href="#parceiros" data-target="parceiros">Parceiros Logísticos</a>
+                <a href="#compradores" data-target="compradores">Compradores Profissionais</a>
+            </div>
+ 
+            <div class="footer-col">
+                <h4>Contactos</h4>
+                <p>📧 geral@agromercado.pt</p>
+                <p>📞 +351 912 345 678</p>
+                <a href="#admin" data-target="admin" class="footer-admin-link">⚙ Painel de Administração</a>
+            </div>
+        </div>
+ 
+        <p class="footer-copy">© 2026 AgroMercado. Todos os direitos reservados.</p>
+    </footer>
+ 
+    
+        
+    
+    <div class="modal-overlay" id="login-modal">
+        <div class="modal-box">
+ 
+            <button class="modal-close" id="login-modal-close">✕</button>
+ 
+            <div class="modal-tabs">
+                <button class="modal-tab active" data-tab="entrar">Entrar</button>
+                <button class="modal-tab" data-tab="criar">Criar Conta</button>
+            </div>
+ 
+            <!-- ENTRAR -->
+            <form class="modal-panel active" id="login-form" data-panel="entrar">
+                <label>
+                    Email
+                    <input type="email" name="email" placeholder="oseu@email.com" required>
+                </label>
+                <label>
+                    Palavra-passe
+                    <input type="password" name="password" placeholder="••••••••" required>
+                </label>
+ 
+                <button type="submit" class="clear modal-submit">Entrar</button>
+                <p class="modal-note">Não é necessário registo para comprar — a conta serve apenas para guardar favoritos e histórico de encomendas.</p>
+                <p class="form-feedback" id="login-feedback"></p>
+            </form>
+ 
+            <!-- CRIAR CONTA -->
+            <form class="modal-panel" id="signup-form" data-panel="criar">
+                <label>
+                    Nome Completo
+                    <input type="text" name="nome" placeholder="O seu nome" required>
+                </label>
+                <label>
+                    Email
+                    <input type="email" name="email" placeholder="oseu@email.com" required>
+                </label>
+                <label>
+                    Palavra-passe
+                    <input type="password" name="password" placeholder="••••••••" required>
+                </label>
+ 
+                <button type="submit" class="clear modal-submit">Criar Conta</button>
+                <p class="form-feedback" id="signup-feedback"></p>
+            </form>
+ 
+        </div>
+    </div>
+ 
+    <!-- ===========================
+         MODAL: NOVO / EDITAR PRODUTO (Admin)
+    ============================ -->
+    <div class="modal-overlay" id="produto-modal">
+        <div class="modal-box modal-box-lg">
+
+            <button class="modal-close" id="produto-modal-close">✕</button>
+
+            <h3 class="carrinho-title" id="produto-modal-title">Novo Produto</h3>
+
+            <form id="produto-form" class="checkout-form">
+                <input type="hidden" name="id" id="produto-id">
+
+                <label>
+                    Nome do Produto *
+                    <input type="text" name="nome" id="produto-nome" required>
+                </label>
+
+                <div class="form-row">
+                    <label>
+                        Categoria
+                        <select name="categoria" id="produto-categoria">
+                            <option value="Frutas">Frutas</option>
+                            <option value="Legumes">Legumes</option>
+                            <option value="Laticínios">Laticínios</option>
+                            <option value="Mel">Mel</option>
+                            <option value="Carnes">Carnes</option>
+                            <option value="Cereais">Cereais</option>
+                            <option value="Ervas">Ervas</option>
+                            <option value="Azeite">Azeite</option>
+                            <option value="Vinhos">Vinhos</option>
+                        </select>
+                    </label>
+
+                    <label>
+                        Região
+                        <select name="regiao" id="produto-regiao">
+                            <option value="Alentejo">Alentejo</option>
+                            <option value="Ribatejo">Ribatejo</option>
+                            <option value="Beira Interior">Beira Interior</option>
+                            <option value="Trás-os-Montes">Trás-os-Montes</option>
+                            <option value="Algarve">Algarve</option>
+                            <option value="Estremadura">Estremadura</option>
+                            <option value="Douro">Douro</option>
+                        </select>
+                    </label>
+                </div>
+
+                <label>
+                    Agricultor
+                    <select name="agricultor" id="produto-agricultor"></select>
+                </label>
+
+                <div class="form-row">
+                    <label>
+                        Preço (€) *
+                        <input type="number" step="0.01" min="0" name="preco" id="produto-preco" required>
+                    </label>
+
+                    <label>
+                        Unidade
+                        <input type="text" name="unidade" id="produto-unidade" placeholder="kg, L, un, molho...">
+                    </label>
+                </div>
+
+                <div class="form-row">
+                    <label>
+                        Stock
+                        <input type="number" min="0" name="stock" id="produto-stock" value="0">
+                    </label>
+
+                    <label>
+                        Colheita
+                        <input type="text" name="colheita" id="produto-colheita" placeholder="Ex: Colhido em Junho 2026">
+                    </label>
+                </div>
+
+                <label>
+                    Certificação
+                    <input type="text" name="certificacao" id="produto-certificacao" placeholder="Ex: Agricultura Biológica (BIO)">
+                </label>
+
+                <label>
+                    Imagem
+                    <input type="text" name="imagem" id="produto-imagem" placeholder="images/nome-do-ficheiro.jpg">
+                </label>
+
+                <label>
+                    Descrição
+                    <textarea name="descricao" id="produto-descricao" rows="3"></textarea>
+                </label>
+
+                <button type="submit" class="clear modal-submit">💾 Guardar Produto</button>
+                <p class="form-feedback" id="produto-feedback"></p>
+            </form>
+
+        </div>
+    </div>
+
+
+    <!-- ===========================
+         MODAL: NOVO / EDITAR AGRICULTOR (Admin)
+    ============================ -->
+    <div class="modal-overlay" id="agricultor-modal">
+        <div class="modal-box modal-box-lg">
+
+            <button class="modal-close" id="agricultor-modal-close">✕</button>
+
+            <h3 class="carrinho-title" id="agricultor-modal-title">Novo Agricultor</h3>
+
+            <form id="agricultor-form" class="checkout-form">
+                <input type="hidden" name="id" id="agricultor-id">
+
+                <label>
+                    Nome Completo *
+                    <input type="text" name="nome" id="agricultor-nome" required>
+                </label>
+
+                <div class="form-row">
+                    <label>
+                        Nome da Quinta/Exploração
+                        <input type="text" name="quinta" id="agricultor-quinta">
+                    </label>
+
+                    <label>
+                        Localização
+                        <input type="text" name="localizacao" id="agricultor-localizacao" placeholder="Ex: Alentejo, Évora">
+                    </label>
+                </div>
+
+                <div class="form-row">
+                    <label>
+                        Avaliação (1-5)
+                        <input type="number" step="0.1" min="1" max="5" name="rating" id="agricultor-rating" value="5">
+                    </label>
+
+                    <label>
+                        Nº de Avaliações
+                        <input type="number" min="0" name="reviews" id="agricultor-reviews" value="0">
+                    </label>
+                </div>
+
+                <label>
+                    Bio / Descrição da Exploração
+                    <textarea name="bio" id="agricultor-bio" rows="3"></textarea>
+                </label>
+
+                <label>
+                    Certificações (separadas por vírgula)
+                    <input type="text" name="certificacoes" id="agricultor-certificacoes" placeholder="BIO, DOP, IGP">
+                </label>
+
+                <div class="form-row">
+                    <label>
+                        Telefone
+                        <input type="text" name="telefone" id="agricultor-telefone">
+                    </label>
+
+                    <label>
+                        Email
+                        <input type="email" name="email" id="agricultor-email">
+                    </label>
+                </div>
+
+                <label>
+                    Morada
+                    <input type="text" name="morada" id="agricultor-morada">
+                </label>
+
+                <div class="form-row">
+                    <label>
+                        Foto (perfil circular)
+                        <input type="text" name="foto" id="agricultor-foto" placeholder="images/nome-do-ficheiro.jpg">
+                    </label>
+
+                    <label>
+                        Banner (fundo do perfil)
+                        <input type="text" name="banner" id="agricultor-banner" placeholder="images/nome-do-ficheiro.jpg">
+                    </label>
+                </div>
+
+                <button type="submit" class="clear modal-submit">💾 Guardar Agricultor</button>
+                <p class="form-feedback" id="agricultor-feedback"></p>
+            </form>
+
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
