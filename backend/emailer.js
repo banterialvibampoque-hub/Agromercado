@@ -1,19 +1,25 @@
 // emailer.js
-// Envia um email de notificação ao dono do site sempre que chega um pedido novo.
+// Envoie un email de notification au propriétaire du site
+// lorsqu'une nouvelle commande est reçue.
 //
-// Para ativar, preenche o ficheiro .env (copia .env.example) com as
-// credenciais SMTP. Se não preencheres, o servidor continua a funcionar
-// normalmente — só não envia emails (fica só registado na base de dados).
+// Pour activer les notifications, remplissez le fichier .env
+// avec les identifiants SMTP. Si les informations ne sont pas
+// configurées, le serveur continue de fonctionner normalement.
+// Les commandes seront enregistrées dans la base de données,
+// mais aucun email ne sera envoyé.
 
 require('dotenv').config();
 const nodemailer = require('nodemailer');
 
-const smtpConfigured = process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS;
+const smtpConfigure =
+    process.env.SMTP_HOST &&
+    process.env.SMTP_USER &&
+    process.env.SMTP_PASS;
 
-let transporter = null;
+let transporteur = null;
 
-if (smtpConfigured) {
-    transporter = nodemailer.createTransport({
+if (smtpConfigure) {
+    transporteur = nodemailer.createTransport({
         host: process.env.SMTP_HOST,
         port: Number(process.env.SMTP_PORT) || 587,
         secure: Number(process.env.SMTP_PORT) === 465,
@@ -24,78 +30,105 @@ if (smtpConfigured) {
     });
 } else {
     console.warn(
-        '⚠️  SMTP não configurado (ficheiro .env em falta ou incompleto).\n' +
-        '   Os pedidos vão continuar a ser guardados na base de dados normalmente,\n' +
-        '   mas não serão enviados emails de notificação.\n' +
-        '   Ver README.md para configurar o envio de email.'
+        '⚠️  SMTP non configuré (fichier .env manquant ou incomplet).\n' +
+        '   Les commandes continueront à être enregistrées dans la base de données,\n' +
+        '   mais aucun email de notification ne sera envoyé.\n' +
+        '   Consultez le fichier README.md pour configurer l’envoi des emails.'
     );
 }
 
-async function notificarNovoPedido(pedido) {
-    if (!transporter) return;
+// Formater un prix en FCFA
+function formaterPrixFCFA(prix) {
+    return `${Number(prix).toLocaleString('fr-FR')} FCFA`;
+}
 
-    const itensTexto = (pedido.itens || [])
-        .map(i => `  • ${i.quantidade}x ${i.nome_produto} (${i.agricultor}) — €${(i.preco * i.quantidade).toFixed(2)}`)
+// Notification lorsqu'une nouvelle commande est reçue
+async function notifierNouvelleCommande(commande) {
+    if (!transporteur) return;
+
+    const articlesTexte = (commande.articles || [])
+        .map(
+            a =>
+                `  • ${a.quantite}x ${a.nom_produit} (${a.agriculteur || '—'}) — ${formaterPrixFCFA(
+                    a.prix * a.quantite
+                )}`
+        )
         .join('\n');
 
-    const destino = process.env.OWNER_EMAIL || process.env.SMTP_USER;
+    const destinataire = process.env.OWNER_EMAIL || process.env.SMTP_USER;
 
     try {
-        await transporter.sendMail({
+        await transporteur.sendMail({
             from: `"AgroMercado" <${process.env.SMTP_USER}>`,
-            to: destino,
-            subject: `🧾 Nova encomenda #PED-${pedido.id} — ${pedido.nome}`,
+            to: destinataire,
+            subject: `🧾 Nouvelle commande #CMD-${commande.id} — ${commande.nom}`,
             text:
-`Nova encomenda recebida no AgroMercado!
+`Nouvelle commande reçue sur AgroMercado !
 
-Pedido: #PED-${pedido.id}
-Cliente: ${pedido.nome}
-Email: ${pedido.email}
-Telefone: ${pedido.telefone || '—'}
-Tipo de cliente: ${pedido.tipo_cliente || '—'}
-Morada de entrega: ${pedido.morada || '—'}
-Notas: ${pedido.notas || '—'}
+Commande : #CMD-${commande.id}
+Client : ${commande.nom}
+Email : ${commande.email}
+Téléphone : ${commande.telephone || '—'}
+Type de client : ${commande.type_client || '—'}
+Adresse de livraison : ${commande.adresse || '—'}
+Notes : ${commande.notes || '—'}
 
-Itens:
-${itensTexto || '  (sem itens)'}
+Articles :
+${articlesTexte || '  (aucun article)'}
 
-Total: €${pedido.total.toFixed(2)}
+Total : ${formaterPrixFCFA(commande.total)}
 
-Consulta o Painel de Administração para gerir este pedido.`
+Consultez le panneau d'administration pour gérer cette commande.`
         });
-        console.log(`📧 Email de notificação enviado para ${destino} (pedido #${pedido.id})`);
+
+        console.log(
+            `📧 Email de notification envoyé à ${destinataire} (commande #${commande.id})`
+        );
     } catch (err) {
-        console.error('Erro ao enviar email de notificação:', err.message);
+        console.error(
+            "Erreur lors de l'envoi de l'email de notification :",
+            err.message
+        );
     }
 }
 
-async function notificarNovoLeadB2B(lead) {
-    if (!transporter) return;
+// Notification lorsqu'une nouvelle demande de partenariat B2B est reçue
+async function notifierNouveauLeadB2B(lead) {
+    if (!transporteur) return;
 
-    const destino = process.env.OWNER_EMAIL || process.env.SMTP_USER;
+    const destinataire = process.env.OWNER_EMAIL || process.env.SMTP_USER;
 
     try {
-        await transporter.sendMail({
+        await transporteur.sendMail({
             from: `"AgroMercado" <${process.env.SMTP_USER}>`,
-            to: destino,
-            subject: `🏢 Novo pedido de parceria B2B — ${lead.empresa}`,
+            to: destinataire,
+            subject: `🏢 Nouvelle demande de partenariat B2B — ${lead.entreprise}`,
             text:
-`Novo pedido de parceria B2B recebido!
+`Nouvelle demande de partenariat B2B reçue !
 
-Empresa: ${lead.empresa}
-Tipo: ${lead.tipo || '—'}
-Pessoa de contacto: ${lead.contacto || '—'}
-Email: ${lead.email || '—'}
-Telefone: ${lead.telefone || '—'}
-Localização: ${lead.localizacao || '—'}
+Entreprise : ${lead.entreprise}
+Type : ${lead.type || '—'}
+Personne à contacter : ${lead.contact || '—'}
+Email : ${lead.email || '—'}
+Téléphone : ${lead.telephone || '—'}
+Localisation : ${lead.localisation || '—'}
 
-Mensagem:
-${lead.mensagem || '—'}`
+Message :
+${lead.message || '—'}`
         });
-        console.log(`📧 Email de notificação B2B enviado para ${destino}`);
+
+        console.log(
+            `📧 Email de notification B2B envoyé à ${destinataire}`
+        );
     } catch (err) {
-        console.error('Erro ao enviar email de notificação B2B:', err.message);
+        console.error(
+            "Erreur lors de l'envoi de l'email de notification B2B :",
+            err.message
+        );
     }
 }
 
-module.exports = { notificarNovoPedido, notificarNovoLeadB2B };
+module.exports = {
+    notifierNouvelleCommande,
+    notifierNouveauLeadB2B
+};

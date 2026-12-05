@@ -1,7 +1,7 @@
 // database.js
-// Base de dados SQLite real, persistida em disco (ficheiro agromercado.db).
-// Usa o módulo nativo node:sqlite do Node.js 22+ — não precisa de dependências
-// externas nem de compilação.
+// Base de données SQLite réelle, enregistrée sur disque (fichier agromercado.db).
+// Utilise le module natif node:sqlite de Node.js 22+ : aucune dépendance
+// externe ni compilation nécessaire.
 
 const { DatabaseSync } = require('node:sqlite');
 const path = require('path');
@@ -10,236 +10,236 @@ const dbPath = path.join(__dirname, 'agromercado.db');
 const db = new DatabaseSync(dbPath);
 
 // ------------------------------------------------------------------
-// Esquema da base de dados
+// Schéma de la base de données
 // ------------------------------------------------------------------
 
 db.exec(`
-    CREATE TABLE IF NOT EXISTS pedidos (
+    CREATE TABLE IF NOT EXISTS commandes (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        nome TEXT NOT NULL,
+        nom TEXT NOT NULL,
         email TEXT NOT NULL,
-        telefone TEXT,
-        tipo_cliente TEXT,
-        morada TEXT,
-        notas TEXT,
+        telephone TEXT,
+        type_client TEXT,
+        adresse TEXT,
+        notes TEXT,
         total REAL NOT NULL,
-        estado TEXT NOT NULL DEFAULT 'Pendente',
-        criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+        statut TEXT NOT NULL DEFAULT 'En attente',
+        cree_le TEXT NOT NULL DEFAULT (datetime('now'))
     );
 `);
 
 db.exec(`
-    CREATE TABLE IF NOT EXISTS pedido_itens (
+    CREATE TABLE IF NOT EXISTS commande_articles (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        pedido_id INTEGER NOT NULL,
-        nome_produto TEXT NOT NULL,
-        agricultor TEXT,
-        preco REAL NOT NULL,
-        unidade TEXT,
-        quantidade INTEGER NOT NULL,
-        FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
+        commande_id INTEGER NOT NULL,
+        nom_produit TEXT NOT NULL,
+        agriculteur TEXT,
+        prix REAL NOT NULL,
+        unite TEXT,
+        quantite INTEGER NOT NULL,
+        FOREIGN KEY (commande_id) REFERENCES commandes(id) ON DELETE CASCADE
     );
 `);
 
 db.exec(`
-    CREATE TABLE IF NOT EXISTS b2b_leads (
+    CREATE TABLE IF NOT EXISTS leads_b2b (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        empresa TEXT NOT NULL,
-        tipo TEXT,
-        contacto TEXT,
+        entreprise TEXT NOT NULL,
+        type TEXT,
+        contact TEXT,
         email TEXT,
-        telefone TEXT,
-        localizacao TEXT,
-        mensagem TEXT,
-        criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+        telephone TEXT,
+        localisation TEXT,
+        message TEXT,
+        cree_le TEXT NOT NULL DEFAULT (datetime('now'))
     );
 `);
 
 db.exec(`
-    CREATE TABLE IF NOT EXISTS agricultores (
+    CREATE TABLE IF NOT EXISTS agriculteurs (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        nome TEXT NOT NULL UNIQUE,
-        quinta TEXT,
-        localizacao TEXT,
-        rating REAL DEFAULT 5,
-        reviews INTEGER DEFAULT 0,
+        nom TEXT NOT NULL UNIQUE,
+        ferme TEXT,
+        localisation TEXT,
+        note REAL DEFAULT 5,
+        avis INTEGER DEFAULT 0,
         bio TEXT,
-        certificacoes TEXT,
-        telefone TEXT,
+        certifications TEXT,
+        telephone TEXT,
         email TEXT,
-        morada TEXT,
-        foto TEXT,
-        banner TEXT,
-        criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+        adresse TEXT,
+        photo TEXT,
+        banniere TEXT,
+        cree_le TEXT NOT NULL DEFAULT (datetime('now'))
     );
 `);
 
 db.exec(`
-    CREATE TABLE IF NOT EXISTS produtos (
+    CREATE TABLE IF NOT EXISTS produits (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        nome TEXT NOT NULL,
-        categoria TEXT,
-        regiao TEXT,
-        agricultor TEXT,
-        preco REAL NOT NULL,
-        unidade TEXT,
+        nom TEXT NOT NULL,
+        categorie TEXT,
+        region TEXT,
+        agriculteur TEXT,
+        prix REAL NOT NULL,
+        unite TEXT,
         stock INTEGER DEFAULT 0,
-        colheita TEXT,
-        certificacao TEXT,
-        descricao TEXT,
-        imagem TEXT,
-        criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+        recolte TEXT,
+        certification TEXT,
+        description TEXT,
+        image TEXT,
+        cree_le TEXT NOT NULL DEFAULT (datetime('now'))
     );
 `);
 
 // ------------------------------------------------------------------
-// Funções auxiliares (Agricultores)
+// Fonctions utilitaires (Agriculteurs)
 // ------------------------------------------------------------------
 
-function criarAgricultor(dados) {
+function creerAgriculteur(donnees) {
     const stmt = db.prepare(`
-        INSERT INTO agricultores (nome, quinta, localizacao, rating, reviews, bio, certificacoes, telefone, email, morada, foto, banner)
+        INSERT INTO agriculteurs (nom, ferme, localisation, note, avis, bio, certifications, telephone, email, adresse, photo, banniere)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     const result = stmt.run(
-        dados.nome, dados.quinta || null, dados.localizacao || null,
-        dados.rating || 5, dados.reviews || 0, dados.bio || null,
-        dados.certificacoes || null, dados.telefone || null, dados.email || null,
-        dados.morada || null, dados.foto || null, dados.banner || null
+        donnees.nom, donnees.ferme || null, donnees.localisation || null,
+        donnees.note || 5, donnees.avis || 0, donnees.bio || null,
+        donnees.certifications || null, donnees.telephone || null, donnees.email || null,
+        donnees.adresse || null, donnees.photo || null, donnees.banniere || null
     );
     return Number(result.lastInsertRowid);
 }
 
-function listarAgricultores() {
-    return db.prepare(`SELECT * FROM agricultores ORDER BY nome ASC`).all();
+function listerAgriculteurs() {
+    return db.prepare(`SELECT * FROM agriculteurs ORDER BY nom ASC`).all();
 }
 
-function atualizarAgricultor(id, dados) {
+function mettreAJourAgriculteur(id, donnees) {
     const stmt = db.prepare(`
-        UPDATE agricultores SET
-            nome = ?, quinta = ?, localizacao = ?, rating = ?, reviews = ?,
-            bio = ?, certificacoes = ?, telefone = ?, email = ?, morada = ?, foto = ?, banner = ?
+        UPDATE agriculteurs SET
+            nom = ?, ferme = ?, localisation = ?, note = ?, avis = ?,
+            bio = ?, certifications = ?, telephone = ?, email = ?, adresse = ?, photo = ?, banniere = ?
         WHERE id = ?
     `);
     stmt.run(
-        dados.nome, dados.quinta || null, dados.localizacao || null,
-        dados.rating || 5, dados.reviews || 0, dados.bio || null,
-        dados.certificacoes || null, dados.telefone || null, dados.email || null,
-        dados.morada || null, dados.foto || null, dados.banner || null,
+        donnees.nom, donnees.ferme || null, donnees.localisation || null,
+        donnees.note || 5, donnees.avis || 0, donnees.bio || null,
+        donnees.certifications || null, donnees.telephone || null, donnees.email || null,
+        donnees.adresse || null, donnees.photo || null, donnees.banniere || null,
         id
     );
 }
 
-function apagarAgricultor(id) {
-    db.prepare(`DELETE FROM agricultores WHERE id = ?`).run(id);
+function supprimerAgriculteur(id) {
+    db.prepare(`DELETE FROM agriculteurs WHERE id = ?`).run(id);
 }
 
 // ------------------------------------------------------------------
-// Funções auxiliares (Produtos)
+// Fonctions utilitaires (Produits)
 // ------------------------------------------------------------------
 
-function criarProduto(dados) {
+function creerProduit(donnees) {
     const stmt = db.prepare(`
-        INSERT INTO produtos (nome, categoria, regiao, agricultor, preco, unidade, stock, colheita, certificacao, descricao, imagem)
+        INSERT INTO produits (nom, categorie, region, agriculteur, prix, unite, stock, recolte, certification, description, image)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     const result = stmt.run(
-        dados.nome, dados.categoria || null, dados.regiao || null, dados.agricultor || null,
-        dados.preco, dados.unidade || 'un', dados.stock || 0, dados.colheita || null,
-        dados.certificacao || null, dados.descricao || null, dados.imagem || null
+        donnees.nom, donnees.categorie || null, donnees.region || null, donnees.agriculteur || null,
+        donnees.prix, donnees.unite || 'un', donnees.stock || 0, donnees.recolte || null,
+        donnees.certification || null, donnees.description || null, donnees.image || null
     );
     return Number(result.lastInsertRowid);
 }
 
-function listarProdutos() {
-    return db.prepare(`SELECT * FROM produtos ORDER BY id DESC`).all();
+function listerProduits() {
+    return db.prepare(`SELECT * FROM produits ORDER BY id DESC`).all();
 }
 
-function atualizarProduto(id, dados) {
+function mettreAJourProduit(id, donnees) {
     const stmt = db.prepare(`
-        UPDATE produtos SET
-            nome = ?, categoria = ?, regiao = ?, agricultor = ?, preco = ?,
-            unidade = ?, stock = ?, colheita = ?, certificacao = ?, descricao = ?, imagem = ?
+        UPDATE produits SET
+            nom = ?, categorie = ?, region = ?, agriculteur = ?, prix = ?,
+            unite = ?, stock = ?, recolte = ?, certification = ?, description = ?, image = ?
         WHERE id = ?
     `);
     stmt.run(
-        dados.nome, dados.categoria || null, dados.regiao || null, dados.agricultor || null,
-        dados.preco, dados.unidade || 'un', dados.stock || 0, dados.colheita || null,
-        dados.certificacao || null, dados.descricao || null, dados.imagem || null,
+        donnees.nom, donnees.categorie || null, donnees.region || null, donnees.agriculteur || null,
+        donnees.prix, donnees.unite || 'un', donnees.stock || 0, donnees.recolte || null,
+        donnees.certification || null, donnees.description || null, donnees.image || null,
         id
     );
 }
 
-function apagarProduto(id) {
-    db.prepare(`DELETE FROM produtos WHERE id = ?`).run(id);
+function supprimerProduit(id) {
+    db.prepare(`DELETE FROM produits WHERE id = ?`).run(id);
 }
 
 // ------------------------------------------------------------------
-// Funções auxiliares (Pedidos)
+// Fonctions utilitaires (Commandes)
 // ------------------------------------------------------------------
 
-function criarPedido({ nome, email, telefone, tipo_cliente, morada, notas, total, itens }) {
-    const insertPedido = db.prepare(`
-        INSERT INTO pedidos (nome, email, telefone, tipo_cliente, morada, notas, total)
+function creerCommande({ nom, email, telephone, type_client, adresse, notes, total, articles }) {
+    const insererCommande = db.prepare(`
+        INSERT INTO commandes (nom, email, telephone, type_client, adresse, notes, total)
         VALUES (?, ?, ?, ?, ?, ?, ?)
     `);
-    const result = insertPedido.run(nome, email, telefone || null, tipo_cliente || null, morada || null, notas || null, total);
-    const pedidoId = Number(result.lastInsertRowid);
+    const result = insererCommande.run(nom, email, telephone || null, type_client || null, adresse || null, notes || null, total);
+    const commandeId = Number(result.lastInsertRowid);
 
-    const insertItem = db.prepare(`
-        INSERT INTO pedido_itens (pedido_id, nome_produto, agricultor, preco, unidade, quantidade)
+    const insererArticle = db.prepare(`
+        INSERT INTO commande_articles (commande_id, nom_produit, agriculteur, prix, unite, quantite)
         VALUES (?, ?, ?, ?, ?, ?)
     `);
-    for (const item of itens || []) {
-        insertItem.run(pedidoId, item.name, item.agricultor || null, item.price, item.unidade || null, item.quantity);
+    for (const article of articles || []) {
+        insererArticle.run(commandeId, article.nom, article.agriculteur || null, article.prix, article.unite || null, article.quantite);
     }
 
-    return pedidoId;
+    return commandeId;
 }
 
-function listarPedidos() {
-    const pedidos = db.prepare(`SELECT * FROM pedidos ORDER BY id DESC`).all();
-    const itensStmt = db.prepare(`SELECT * FROM pedido_itens WHERE pedido_id = ?`);
+function listerCommandes() {
+    const commandes = db.prepare(`SELECT * FROM commandes ORDER BY id DESC`).all();
+    const articlesStmt = db.prepare(`SELECT * FROM commande_articles WHERE commande_id = ?`);
 
-    return pedidos.map(p => ({
-        ...p,
-        itens: itensStmt.all(p.id)
+    return commandes.map(c => ({
+        ...c,
+        articles: articlesStmt.all(c.id)
     }));
 }
 
-function atualizarEstadoPedido(id, novoEstado) {
-    db.prepare(`UPDATE pedidos SET estado = ? WHERE id = ?`).run(novoEstado, id);
+function mettreAJourStatutCommande(id, nouveauStatut) {
+    db.prepare(`UPDATE commandes SET statut = ? WHERE id = ?`).run(nouveauStatut, id);
 }
 
 // ------------------------------------------------------------------
-// Funções auxiliares (Compradores B2B)
+// Fonctions utilitaires (Acheteurs B2B)
 // ------------------------------------------------------------------
 
-function criarLeadB2B({ empresa, tipo, contacto, email, telefone, localizacao, mensagem }) {
+function creerLeadB2B({ entreprise, type, contact, email, telephone, localisation, message }) {
     const stmt = db.prepare(`
-        INSERT INTO b2b_leads (empresa, tipo, contacto, email, telefone, localizacao, mensagem)
+        INSERT INTO leads_b2b (entreprise, type, contact, email, telephone, localisation, message)
         VALUES (?, ?, ?, ?, ?, ?, ?)
     `);
-    const result = stmt.run(empresa, tipo || null, contacto || null, email || null, telefone || null, localizacao || null, mensagem || null);
+    const result = stmt.run(entreprise, type || null, contact || null, email || null, telephone || null, localisation || null, message || null);
     return Number(result.lastInsertRowid);
 }
 
-function listarLeadsB2B() {
-    return db.prepare(`SELECT * FROM b2b_leads ORDER BY id DESC`).all();
+function listerLeadsB2B() {
+    return db.prepare(`SELECT * FROM leads_b2b ORDER BY id DESC`).all();
 }
 
 module.exports = {
-    criarPedido,
-    listarPedidos,
-    atualizarEstadoPedido,
-    criarLeadB2B,
-    listarLeadsB2B,
-    criarAgricultor,
-    listarAgricultores,
-    atualizarAgricultor,
-    apagarAgricultor,
-    criarProduto,
-    listarProdutos,
-    atualizarProduto,
-    apagarProduto
+    creerCommande,
+    listerCommandes,
+    mettreAJourStatutCommande,
+    creerLeadB2B,
+    listerLeadsB2B,
+    creerAgriculteur,
+    listerAgriculteurs,
+    mettreAJourAgriculteur,
+    supprimerAgriculteur,
+    creerProduit,
+    listerProduits,
+    mettreAJourProduit,
+    supprimerProduit
 };

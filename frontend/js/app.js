@@ -1,20 +1,39 @@
-
 document.addEventListener('DOMContentLoaded', () => {
  
     // =========================
-    // LIGAÇÃO AO BACKEND (base de dados real)
+    // CONNEXION AU BACKEND (vraie base de données)
     // =========================
-    // Se o servidor (pasta agromercado-backend, "npm start") estiver a
-    // correr, o site guarda os pedidos numa base de dados real e o dono
-    // recebe notificação por email. Se o servidor não estiver a correr,
-    // o site continua a funcionar normalmente, só que os dados ficam
-    // apenas na memória do browser (como antes).
-    // Usa o MESMO hostname de onde o site foi aberto (127.0.0.1, localhost, etc.)
-    // — misturar "localhost" e "127.0.0.1" é tratado como origens diferentes por
-    // alguns browsers (nomeadamente o Safari), o que bloqueava a ligação.
+    // Si le serveur (dossier backend, "npm start") tourne, le site enregistre
+    // les commandes dans une vraie base de données et le propriétaire est
+    // notifié par e-mail. Sinon, le site fonctionne quand même, mais les
+    // données restent seulement en mémoire dans le navigateur.
+    // On utilise le MÊME nom d'hôte que celui de la page (127.0.0.1, localhost...),
+    // car certains navigateurs (Safari) traitent les deux comme des origines différentes.
     const API_HOST = window.location.hostname || 'localhost';
     const API_URL = `http://${API_HOST}:3000/api`;
     let backendOnline = false;
+ 
+    // Valeurs internes (stockées en base) -> libellés affichés en français.
+    // Les valeurs internes ne changent pas pour rester compatibles avec le backend.
+    const CATEGORY_LABELS = {
+        'Frutas': 'Fruits',
+        'Legumes': 'Légumes'
+    };
+    const STATUS_LABELS = {
+        'Pendente': 'En attente',
+        'Confirmado': 'Confirmée',
+        'Em Curso': 'En cours',
+        'Concluído': 'Terminée'
+    };
+ 
+    function categoryLabel(cat) { return CATEGORY_LABELS[cat] || cat || ''; }
+    function statusLabel(st) { return STATUS_LABELS[st] || st; }
+    function plural(n, singular, pluralForm) { return n !== 1 ? pluralForm : singular; }
+ 
+    // Prix en francs CFA (FCFA / XOF), sans décimales : 1 450 FCFA
+    function formatPrix(value) {
+        return Math.round(Number(value) || 0).toLocaleString('fr-FR') + ' FCFA';
+    }
  
     async function checkBackend() {
         try {
@@ -22,7 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
             backendOnline = res.ok;
         } catch (err) {
             backendOnline = false;
-            console.warn('Backend não acessível em', API_URL, err);
+            console.warn('Backend inaccessible à', API_URL, err);
         }
         updateBackendStatusUI();
         return backendOnline;
@@ -32,43 +51,42 @@ document.addEventListener('DOMContentLoaded', () => {
         const el = document.getElementById('backend-status');
         if (!el) return;
         el.textContent = backendOnline
-            ? '🟢 Servidor ligado — os pedidos ficam guardados na base de dados'
-            : '🟡 Servidor offline — os pedidos ficam só nesta sessão do browser';
+            ? '🟢 Serveur connecté — les commandes sont enregistrées dans la base de données'
+            : '🟡 Serveur hors ligne — les commandes ne sont conservées que pendant cette session du navigateur';
         el.className = backendOnline ? 'backend-status online' : 'backend-status offline';
     }
  
     checkBackend();
  
-    // Volta a verificar sempre que se entra no Painel de Administração
-    // (cobre o caso de teres ligado o servidor depois de abrires a página)
+    // Revérifie à chaque entrée dans le panneau d'administration
+    // (au cas où le serveur a été démarré après l'ouverture de la page)
     window.recheckBackend = checkBackend;
  
  
     // =========================
-    // NAVEGAÇÃO ENTRE PÁGINAS (MENU)
+    // NAVIGATION ENTRE LES PAGES (MENU)
     // =========================
  
     const navLinks = document.querySelectorAll('.menu a[data-target]');
     const pages = document.querySelectorAll('.page');
  
     function goToPage(targetId) {
-        // Esconde todas as páginas, mostra apenas a pretendida
+        // Masque toutes les pages, affiche seulement celle demandée
         pages.forEach(page => {
             page.classList.toggle('active', page.id === targetId);
         });
  
-        // Actualiza o estado "active" do link do menu correspondente
+        // Met à jour le lien actif du menu
         navLinks.forEach(link => {
             link.classList.toggle('active', link.dataset.target === targetId);
         });
  
-        // Ao entrar no Admin: reverifica se o servidor está ligado (pode ter
-        // sido ligado depois da página abrir) e só depois carrega os dados
+        // En entrant dans l'admin : revérifie le serveur puis charge les données
         if (targetId === 'admin' && typeof renderAdminAll === 'function') {
             checkBackend().then(() => renderAdminAll());
         }
  
-        // Volta ao topo ao trocar de página
+        // Retour en haut de page
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
  
@@ -80,7 +98,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
  
-    // Botão "Explorar Produtos" na página Início leva ao Catálogo
+    // Bouton « Découvrir les produits » de l'accueil -> Catalogue
     const ctaButton = document.querySelector('.cta-btn[data-target]');
     if (ctaButton) {
         ctaButton.addEventListener('click', () => {
@@ -90,7 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
  
  
     // =========================
-    // MENU HAMBURGER (Mobile)
+    // MENU HAMBURGER (mobile)
     // =========================
  
     const hamburgerBtn = document.getElementById('hamburger-btn');
@@ -119,7 +137,7 @@ document.addEventListener('DOMContentLoaded', () => {
  
  
     // =========================
-    // DRAWER DE FILTROS (Mobile)
+    // TIROIR DES FILTRES (mobile)
     // =========================
  
     const filtersToggleBtn = document.getElementById('filters-toggle-btn');
@@ -143,13 +161,13 @@ document.addEventListener('DOMContentLoaded', () => {
  
  
     // =========================
-    // CARRINHO
+    // PANIER
     // =========================
  
     const cartCountEl = document.querySelector('.cart b');
     const cartIcon = document.querySelector('.cart[data-target]');
  
-    // Estado real do carrinho: lista de itens com quantidade
+    // État réel du panier : liste d'articles avec quantité
     let cartItems = [];
  
     function updateCartCount() {
@@ -177,15 +195,11 @@ document.addEventListener('DOMContentLoaded', () => {
         renderCart();
     }
  
-    function formatEuro(value) {
-        return '€' + value.toFixed(2).replace('.', ',');
-    }
- 
     function renderCart() {
         const tbody = document.getElementById('carrinho-itens');
         const table = document.getElementById('carrinho-table');
         const emptyEl = document.getElementById('carrinho-vazio');
-        if (!tbody) return; // página do carrinho ainda não está no DOM
+        if (!tbody) return; // la page du panier n'est pas encore dans le DOM
  
         tbody.innerHTML = '';
  
@@ -234,15 +248,15 @@ document.addEventListener('DOMContentLoaded', () => {
                         <button type="button" class="qty-plus" data-name="${item.name}">+</button>
                     </div>
                 </td>
-                <td>${formatEuro(item.price)}</td>
-                <td class="cart-item-subtotal">${formatEuro(itemSubtotal)}</td>
-                <td><button type="button" class="cart-remove" data-name="${item.name}" title="Remover">🗑</button></td>
+                <td>${formatPrix(item.price)}</td>
+                <td class="cart-item-subtotal">${formatPrix(itemSubtotal)}</td>
+                <td><button type="button" class="cart-remove" data-name="${item.name}" title="Supprimer">🗑</button></td>
             `;
             tbody.appendChild(tr);
         });
  
-        document.getElementById('carrinho-subtotal').textContent = formatEuro(subtotal);
-        document.getElementById('carrinho-total').textContent = formatEuro(subtotal);
+        document.getElementById('carrinho-subtotal').textContent = formatPrix(subtotal);
+        document.getElementById('carrinho-total').textContent = formatPrix(subtotal);
     }
  
     if (cartIcon) {
@@ -260,7 +274,7 @@ document.addEventListener('DOMContentLoaded', () => {
  
  
     // =========================
-    // MODAL: ENTRAR / CRIAR CONTA
+    // MODALE : SE CONNECTER / CRÉER UN COMPTE
     // =========================
  
     const loginModal = document.getElementById('login-modal');
@@ -286,7 +300,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
  
     if (loginModal) {
-        // Fecha ao clicar fora da caixa (no fundo escurecido)
+        // Ferme en cliquant en dehors de la boîte (sur le fond assombri)
         loginModal.addEventListener('click', (e) => {
             if (e.target === loginModal) closeLoginModal();
         });
@@ -304,7 +318,7 @@ document.addEventListener('DOMContentLoaded', () => {
         loginForm.addEventListener('submit', (e) => {
             e.preventDefault();
             const feedback = document.getElementById('login-feedback');
-            feedback.textContent = '✔ Sessão iniciada com sucesso!';
+            feedback.textContent = '✔ Connexion réussie !';
             setTimeout(() => {
                 feedback.textContent = '';
                 closeLoginModal();
@@ -318,7 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
         signupForm.addEventListener('submit', (e) => {
             e.preventDefault();
             const feedback = document.getElementById('signup-feedback');
-            feedback.textContent = '✔ Conta criada com sucesso! Já pode fazer login.';
+            feedback.textContent = '✔ Compte créé avec succès ! Vous pouvez maintenant vous connecter.';
             setTimeout(() => {
                 feedback.textContent = '';
                 closeLoginModal();
@@ -327,10 +341,10 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
  
-    // Delegação de eventos: funciona também para produtos clonados
-    // dinamicamente (ex: grelha de produtos no Perfil do Agricultor)
+    // Délégation d'événements : fonctionne aussi pour les produits clonés
+    // dynamiquement (ex. : grille de produits du profil d'un agriculteur)
     document.addEventListener('click', (e) => {
-        // Links do rodapé (Início, Catálogo, Sobre Nós, Contacto, Parceiros Logísticos...)
+        // Liens du pied de page (Accueil, Catalogue, À propos, Contact, Partenaires...)
         const footerNavLink = e.target.closest('.footer a[data-target]');
         if (footerNavLink) {
             e.preventDefault();
@@ -345,7 +359,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
  
-        // Nome do agricultor clicado (card de produto, Início, banner do detalhe...)
+        // Clic sur un agriculteur (carte produit, accueil, bannière du détail...)
         const farmerLink = e.target.closest('.farmer-link');
         if (farmerLink) {
             const name = farmerLink.dataset.agricultor;
@@ -353,7 +367,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
  
-        // Clique na imagem ou no nome de um produto abre o Detalhe do Produto
+        // Clic sur l'image ou le nom d'un produit -> page de détail
         const productOpener = e.target.closest('.product-image, .product-info h3');
         if (productOpener) {
             const productEl = productOpener.closest('.product');
@@ -363,7 +377,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
  
-        // Botão "Adicionar ao Carrinho" da página de Detalhe do Produto
+        // Bouton « Ajouter au panier » de la page de détail
         const detalheAddBtn = e.target.closest('#detalhe-add-btn');
         if (detalheAddBtn) {
             if (currentDetailProduct) {
@@ -371,7 +385,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
  
             const originalText = detalheAddBtn.innerHTML;
-            detalheAddBtn.innerHTML = '✔ Adicionado ao Carrinho';
+            detalheAddBtn.innerHTML = '✔ Ajouté au panier';
             detalheAddBtn.disabled = true;
  
             setTimeout(() => {
@@ -381,7 +395,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
  
-        // Seletor de quantidade na página de Detalhe do Produto
+        // Sélecteur de quantité de la page de détail
         const dQtyPlus = e.target.closest('.detail-qty-plus');
         if (dQtyPlus) {
             detalheQtd++;
@@ -402,7 +416,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (productEl) addToCart(productEl);
  
             const originalText = addBtn.innerHTML;
-            addBtn.innerHTML = '✔ Adicionado';
+            addBtn.innerHTML = '✔ Ajouté';
             addBtn.disabled = true;
  
             setTimeout(() => {
@@ -451,7 +465,7 @@ document.addEventListener('DOMContentLoaded', () => {
  
  
     // =========================
-    // FILTROS, PESQUISA E ORDENAÇÃO (CATÁLOGO)
+    // FILTRES, RECHERCHE ET TRI (CATALOGUE)
     // =========================
  
     const productsGrid = document.querySelector('.products');
@@ -499,7 +513,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
  
         if (resultCountEl) {
-            resultCountEl.textContent = `— ${visibleCount} produto${visibleCount !== 1 ? 's' : ''} disponíve${visibleCount !== 1 ? 'is' : 'l'}`;
+            resultCountEl.textContent = `— ${visibleCount} ${plural(visibleCount, 'produit disponible', 'produits disponibles')}`;
         }
  
         if (noResultsEl) {
@@ -518,7 +532,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (value === 'preco-desc') {
             sorted.sort((a, b) => parseFloat(b.dataset.preco) - parseFloat(a.dataset.preco));
         }
-        // 'recentes' mantém a ordem original do HTML
+        // 'recentes' conserve l'ordre d'origine du HTML
  
         sorted.forEach(product => productsGrid.appendChild(product));
  
@@ -554,120 +568,128 @@ document.addEventListener('DOMContentLoaded', () => {
  
  
     // =========================
-    // PERFIL DO AGRICULTOR
+    // PROFIL DE L'AGRICULTEUR
     // =========================
  
-    // Informação editorial de cada agricultor (não vem do catálogo, é fixa aqui).
-    // Os produtos são obtidos automaticamente a partir dos cards do Catálogo,
-    // por isso ficam sempre sincronizados.
+    // Informations éditoriales de chaque agriculteur (fixes ici).
+    // Les produits sont lus automatiquement depuis les cartes du Catalogue,
+    // ils restent donc toujours synchronisés.
     const farmersData = {
-        'João Martins': {
-            banner: 'images/Azeite.jpg',
-            foto: 'images/joao-martins.jpg',
-            avatar: '👨🏻',
-            quinta: 'Herdade das Oliveiras',
-            localizacao: 'Alentejo, Évora',
-            rating: 4.8,
-            reviews: 128,
-            bio: 'A nossa exploração familiar está localizada no coração do Alentejo, em Évora. Cultivamos com respeito pela natureza, privilegiando práticas sustentáveis e produtos de alta qualidade.',
-            certificacoes: ['BIO', 'DOP'],
-            telefone: '+351 912 345 678',
-            email: 'joao.martins@agromercado.pt',
-            morada: 'Herdade das Oliveiras, 7000-999 Évora, Portugal'
+        "Mamadou Diop": {
+            "banner": "images/Cebola.jpg",
+            "foto": "images/mamadou-diop.jpg",
+            "avatar": "👨🏿",
+            "quinta": "Ferme Diop et Fils",
+            "localizacao": "Niayes, Mboro",
+            "rating": 4.8,
+            "reviews": 128,
+            "bio": "Exploitation maraîchère familiale installée dans la zone des Niayes, entre Mboro et Kayar. Nous cultivons oignons, tomates, choux et carottes toute l'année, avec une irrigation raisonnée et un grand respect des sols.",
+            "certificacoes": [
+                "Production durable"
+            ],
+            "telefone": "+221 77 000 00 01",
+            "email": "mamadou.diop@agromercado.sn",
+            "morada": "Ferme Diop et Fils, Mboro, Thiès, Sénégal"
         },
-        'Maria do Carmo': {
-            banner: 'images/Alface.jpg',
-            foto: 'images/maria-carmo.jpg',
-            avatar: '👩🏻',
-            quinta: 'Quinta das Hortas',
-            localizacao: 'Ribatejo, Santarém',
-            rating: 4.6,
-            reviews: 94,
-            bio: 'Produção familiar de hortícolas no Ribatejo, com colheitas frescas semanais e um cuidado especial pela sazonalidade dos produtos.',
-            certificacoes: ['BIO'],
-            telefone: '+351 913 222 111',
-            email: 'maria.carmo@agromercado.pt',
-            morada: 'Quinta das Hortas, 2000-123 Santarém, Portugal'
+        "Aïssatou Ba": {
+            "banner": "images/melon.jpg",
+            "foto": "images/aissatou-ba.jpg",
+            "avatar": "👩🏿",
+            "quinta": "Ferme du Delta",
+            "localizacao": "Vallée du fleuve, Richard-Toll",
+            "rating": 4.6,
+            "reviews": 94,
+            "bio": "Production de légumes et de melons dans la vallée du fleuve Sénégal, avec des récoltes régulières toute l'année grâce à l'irrigation du fleuve.",
+            "certificacoes": [],
+            "telefone": "+221 77 000 00 02",
+            "email": "aissatou.ba@agromercado.sn",
+            "morada": "Ferme du Delta, Richard-Toll, Saint-Louis, Sénégal"
         },
-        'António Mendes': {
-            banner: 'images/queijo.jpg',
-            foto: 'images/antonio-mendes.jpg',
-            avatar: '👨🏻',
-            quinta: 'Queijaria da Serra',
-            localizacao: 'Beira Interior, Guarda',
-            rating: 4.9,
-            reviews: 156,
-            bio: 'Queijaria e apicultura tradicionais da Beira Interior, com receitas passadas de geração em geração e produção em pequena escala.',
-            certificacoes: ['DOP', 'IGP'],
-            telefone: '+351 914 555 222',
-            email: 'antonio.mendes@agromercado.pt',
-            morada: 'Queijaria da Serra, 6300-045 Guarda, Portugal'
+        "Ibrahima Ndiaye": {
+            "banner": "images/melancia.jpg",
+            "foto": "images/ibrahima-ndiaye.jpg",
+            "avatar": "👨🏿",
+            "quinta": "Ferme Ndiaye",
+            "localizacao": "Bassin arachidier, Kaolack",
+            "rating": 4.9,
+            "reviews": 156,
+            "bio": "Culture traditionnelle de gombo, de diakhatou, de manioc et de pastèque dans le bassin arachidier, avec des méthodes transmises de génération en génération et une production à petite échelle.",
+            "certificacoes": [
+                "Production durable"
+            ],
+            "telefone": "+221 77 000 00 03",
+            "email": "ibrahima.ndiaye@agromercado.sn",
+            "morada": "Ferme Ndiaye, Kaolack, Sénégal"
         },
-        'Sofia Guerreiro': {
-            banner: 'images/Laranja.jpg',
-            foto: 'images/sofia-mendes.jpg',
-            avatar: '👩🏻',
-            quinta: 'Herdade do Pomar',
-            localizacao: 'Algarve, Faro',
-            rating: 4.7,
-            reviews: 87,
-            bio: 'Pomares de citrinos e morangais no Algarve, com colheitas sazonais cuidadosamente geridas para garantir doçura e frescura.',
-            certificacoes: ['Produção Integrada'],
-            telefone: '+351 915 888 333',
-            email: 'sofia.guerreiro@agromercado.pt',
-            morada: 'Herdade do Pomar, 8000-321 Faro, Portugal'
+        "Mariama Sané": {
+            "banner": "images/mangue.jpg",
+            "foto": "images/mariama-sane.jpg",
+            "avatar": "👩🏿",
+            "quinta": "Verger de Bignona",
+            "localizacao": "Casamance, Bignona",
+            "rating": 4.7,
+            "reviews": 87,
+            "bio": "Vergers de manguiers, de bananiers, d'orangers et de papayers en Casamance. Les récoltes sont suivies de près pour garantir fraîcheur et douceur des fruits.",
+            "certificacoes": [
+                "Agriculture biologique (BIO)"
+            ],
+            "telefone": "+221 77 000 00 04",
+            "email": "mariama.sane@agromercado.sn",
+            "morada": "Verger de Bignona, Bignona, Ziguinchor, Sénégal"
         },
-        'Carlos Ribeiro': {
-            banner: 'images/Novilho.jpg',
-            foto: 'images/carlos-ribeiro.jpg',
-            avatar: '👨🏾',
-            quinta: 'Quinta do Barroso',
-            localizacao: 'Trás-os-Montes, Bragança',
-            rating: 4.8,
-            reviews: 63,
-            bio: 'Criação extensiva de gado barrosão e cultivo de leguminosas nas serras de Trás-os-Montes, seguindo métodos tradicionais transmontanos.',
-            certificacoes: ['IGP'],
-            telefone: '+351 917 456 321',
-            email: 'carlos.ribeiro@agromercado.pt',
-            morada: 'Quinta do Barroso, 5300-101 Bragança, Portugal'
+        "Moussa Camara": {
+            "banner": "images/citron.jpg",
+            "foto": "images/moussa-camara.jpg",
+            "avatar": "👨🏿",
+            "quinta": "Coopérative de Kédougou",
+            "localizacao": "Sénégal oriental, Tambacounda",
+            "rating": 4.8,
+            "reviews": 63,
+            "bio": "Coopérative de producteurs du Sénégal oriental : citrons, tamarins, goyaves et aubergines, cultivés selon des méthodes traditionnelles et en petites quantités.",
+            "certificacoes": [
+                "Agriculture biologique (BIO)"
+            ],
+            "telefone": "+221 77 000 00 05",
+            "email": "moussa.camara@agromercado.sn",
+            "morada": "Coopérative de Kédougou, Tambacounda, Sénégal"
         },
-        'Rita Fonseca': {
-            banner: 'images/Pera.jpg',
-            foto: 'images/rita-fonseca.jpg',
-            avatar: '👩🏼',
-            quinta: 'Pomar do Oeste',
-            localizacao: 'Estremadura, Torres Vedras',
-            rating: 4.9,
-            reviews: 102,
-            bio: 'Pomares de pereiras na região do Oeste, produtores da tradicional Pêra Rocha com Denominação de Origem Protegida.',
-            certificacoes: ['DOP'],
-            telefone: '+351 918 654 987',
-            email: 'rita.fonseca@agromercado.pt',
-            morada: 'Pomar do Oeste, 2560-321 Torres Vedras, Portugal'
+        "Fatou Faye": {
+            "banner": "images/noix-de-coco.jpg",
+            "foto": "images/fatou-faye.jpg",
+            "avatar": "👩🏿",
+            "quinta": "Ferme de Mbour",
+            "localizacao": "Petite Côte, Mbour",
+            "rating": 4.9,
+            "reviews": 102,
+            "bio": "Exploitation fruitière de la Petite Côte : noix de coco, ananas et corossol, récoltés à maturité et vendus tout frais sur les marchés de Mbour et de Dakar.",
+            "certificacoes": [],
+            "telefone": "+221 77 000 00 06",
+            "email": "fatou.faye@agromercado.sn",
+            "morada": "Ferme de Mbour, Mbour, Thiès, Sénégal"
         },
-        'Miguel Tavares': {
-            banner: 'images/Uvas.jpg',
-            foto: 'images/miguel-tavares.jpg',
-            avatar: '👨🏻',
-            quinta: 'Quinta do Socalco',
-            localizacao: 'Douro, Peso da Régua',
-            rating: 4.8,
-            reviews: 71,
-            bio: 'Vinhas em socalcos nas encostas do Douro, com uvas de mesa cultivadas ao lado das castas tradicionais de vinho do Porto.',
-            certificacoes: ['Produção Integrada'],
-            telefone: '+351 919 321 654',
-            email: 'miguel.tavares@agromercado.pt',
-            morada: 'Quinta do Socalco, 5050-201 Peso da Régua, Portugal'
+        "Abdoulaye Sarr": {
+            "banner": "images/piment.jpg",
+            "foto": "images/abdoulaye-sarr.jpg",
+            "avatar": "👨🏿",
+            "quinta": "Ferme des îles du Saloum",
+            "localizacao": "Sine-Saloum, Foundiougne",
+            "rating": 4.8,
+            "reviews": 71,
+            "bio": "Maraîchage sur les terres du delta du Saloum : piments et haricots verts cultivés avec soin, dans le respect de l'écosystème.",
+            "certificacoes": [
+                "Production durable"
+            ],
+            "telefone": "+221 77 000 00 07",
+            "email": "abdoulaye.sarr@agromercado.sn",
+            "morada": "Ferme des îles du Saloum, Foundiougne, Fatick, Sénégal"
         }
     };
  
-    // Guarda a lista de agricultores vinda do backend (se estiver ligado),
-    // para os cards do site poderem mostrar também os agricultores criados
-    // no Painel de Administração (que não estão no farmersData fixo).
+    // Liste des agriculteurs venant du backend (si connecté)
     let liveAgricultores = [];
  
-    // Devolve os dados de um agricultor, dando prioridade ao backend
-    // (mais recente) e usando farmersData como reserva/valores por defeito.
+    // Renvoie les données d'un agriculteur : le backend est prioritaire (plus récent),
+    // farmersData sert de valeur de secours.
     function getFarmerData(name) {
         const fromBackend = liveAgricultores.find(a => a.nome === name);
         const fromStatic = farmersData[name];
@@ -701,7 +723,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = farmersData[name];
         if (!data) return;
  
-        // Banner de fundo: foto temática por cima de um gradiente escuro (legibilidade do texto)
+        // Bannière : photo thématique sur un dégradé foncé (lisibilité du texte)
         const bannerEl = document.querySelector('.farmer-banner');
         if (bannerEl) {
             bannerEl.style.backgroundImage = data.banner
@@ -716,7 +738,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('perfil-nome').textContent = name;
         document.getElementById('perfil-localizacao').textContent = data.localizacao;
         document.getElementById('perfil-rating').firstChild.textContent = renderStars(data.rating) + ' ';
-        document.getElementById('perfil-rating-text').textContent = `${data.rating.toFixed(1)} (${data.reviews} avaliações)`;
+        document.getElementById('perfil-rating-text').textContent = `${data.rating.toFixed(1)} (${data.reviews} avis)`;
         document.getElementById('perfil-bio').textContent = data.bio;
  
         document.getElementById('perfil-email').href = `mailto:${data.email}`;
@@ -736,14 +758,14 @@ document.addEventListener('DOMContentLoaded', () => {
             certsContainer.appendChild(badge);
         });
  
-        // Produtos deste agricultor, obtidos directamente do Catálogo
+        // Produits de cet agriculteur, lus directement dans le Catalogue
         const productsContainer = document.getElementById('perfil-products');
         productsContainer.innerHTML = '';
  
         const farmerProducts = Array.from(products).filter(p => p.dataset.agricultor === name);
  
         document.getElementById('perfil-produtos-count').textContent =
-            `— ${farmerProducts.length} produto${farmerProducts.length !== 1 ? 's' : ''} disponíve${farmerProducts.length !== 1 ? 'is' : 'l'}`;
+            `— ${farmerProducts.length} ${plural(farmerProducts.length, 'produit disponible', 'produits disponibles')}`;
  
         farmerProducts.forEach(product => {
             const clone = product.cloneNode(true);
@@ -755,7 +777,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
  
     // =========================
-    // DETALHE DO PRODUTO
+    // DÉTAIL DU PRODUIT
     // =========================
  
     let currentDetailProduct = null;
@@ -769,7 +791,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const image = productEl.querySelector('img')?.getAttribute('src') || '';
         const price = parseFloat(productEl.dataset.preco) || 0;
         const unidade = productEl.dataset.unidade || 'un';
-        const categoria = productEl.dataset.categoria || '';
+        const categoria = categoryLabel(productEl.dataset.categoria);
         const regiao = productEl.dataset.regiao || '';
         const agricultor = productEl.dataset.agricultor || '';
         const stock = productEl.dataset.stock || '—';
@@ -784,9 +806,9 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('detalhe-categoria-badge').textContent = categoria;
         document.getElementById('detalhe-nome').textContent = name;
         document.getElementById('detalhe-descricao').textContent = descricao;
-        document.getElementById('detalhe-preco').textContent = formatEuro(price);
+        document.getElementById('detalhe-preco').textContent = formatPrix(price);
         document.getElementById('detalhe-preco-unidade').textContent = `/ ${unidade}`;
-        document.getElementById('detalhe-stock').textContent = `✔ ${stock} ${unidade} disponíveis em stock`;
+        document.getElementById('detalhe-stock').textContent = `✔ ${stock} ${unidade} disponibles en stock`;
  
         const detalheFarmerAvatarEl = document.getElementById('detalhe-farmer-avatar');
         detalheFarmerAvatarEl.innerHTML = (farmer && farmer.foto)
@@ -803,12 +825,12 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('detalhe-tab-colheita').textContent = colheita;
         document.getElementById('detalhe-tab-certificacao').textContent = certificacao;
  
-        // Produtos relacionados: mesma categoria, excluindo o produto actual (máx. 4)
+        // Produits similaires : même catégorie, sans le produit actuel (4 maximum)
         const relatedContainer = document.getElementById('detalhe-relacionados');
         relatedContainer.innerHTML = '';
  
         const related = Array.from(products)
-            .filter(p => p !== productEl && p.dataset.categoria === categoria)
+            .filter(p => p !== productEl && p.dataset.categoria === productEl.dataset.categoria)
             .slice(0, 4);
  
         related.forEach(p => {
@@ -819,7 +841,7 @@ document.addEventListener('DOMContentLoaded', () => {
         goToPage('produto-detalhe');
     }
  
-    // Botões "← Voltar" (existem no Perfil do Agricultor e no Carrinho)
+    // Boutons « ← Retour » (profil de l'agriculteur et panier)
     document.querySelectorAll('.back-link[data-target]').forEach(btn => {
         btn.addEventListener('click', () => {
             goToPage(btn.dataset.target);
@@ -828,15 +850,15 @@ document.addEventListener('DOMContentLoaded', () => {
  
  
     // =========================
-    // DADOS PARA O PAINEL DE ADMINISTRAÇÃO
+    // DONNÉES DU PANNEAU D'ADMINISTRATION
     // =========================
  
-    let orders = [];       // Encomendas confirmadas no Checkout
-    let b2bLeads = [];      // Pedidos de parceria B2B
+    let orders = [];       // Commandes validées au paiement
+    let b2bLeads = [];     // Demandes de partenariat B2B
     let nextOrderId = 10045;
  
     // =========================
-    // CHECKOUT (FINALIZAR ENCOMENDA)
+    // COMMANDE (FINALISER LA COMMANDE)
     // =========================
  
     const checkoutForm = document.getElementById('checkout-form');
@@ -847,11 +869,11 @@ document.addEventListener('DOMContentLoaded', () => {
  
             if (cartItems.length === 0) {
                 document.getElementById('checkout-feedback').textContent =
-                    'O seu carrinho está vazio. Adicione produtos antes de finalizar a encomenda.';
+                    'Votre panier est vide. Ajoutez des produits avant de finaliser la commande.';
                 return;
             }
  
-            // Dá sempre uma última hipótese de detetar o servidor antes de decidir
+            // Dernière chance de détecter le serveur avant de décider
             await checkBackend();
  
             const formData = new FormData(checkoutForm);
@@ -871,7 +893,7 @@ document.addEventListener('DOMContentLoaded', () => {
  
             let novoPedido = null;
  
-            // Tenta guardar no backend (base de dados real + email ao dono do site)
+            // Tente d'enregistrer dans le backend (vraie base + e-mail au propriétaire)
             if (backendOnline) {
                 try {
                     const res = await fetch(`${API_URL}/pedidos`, {
@@ -892,11 +914,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         };
                     }
                 } catch (err) {
-                    console.warn('Não foi possível contactar o backend, a guardar localmente:', err);
+                    console.warn('Impossible de joindre le backend, enregistrement local :', err);
                 }
             }
  
-            // Se o backend não respondeu (ou está offline), guarda só localmente nesta sessão
+            // Si le backend n'a pas répondu (ou hors ligne), on garde seulement en local
             if (!novoPedido) {
                 novoPedido = {
                     id: nextOrderId++,
@@ -913,8 +935,8 @@ document.addEventListener('DOMContentLoaded', () => {
  
             const feedback = document.getElementById('checkout-feedback');
             feedback.textContent = backendOnline
-                ? '✔ Encomenda enviada com sucesso! O dono da loja foi notificado por email.'
-                : '✔ Encomenda enviada com sucesso! Entraremos em contacto para confirmar a entrega.';
+                ? '✔ Commande envoyée avec succès ! Le propriétaire du site a été notifié par e-mail.'
+                : '✔ Commande envoyée avec succès ! Nous vous contacterons pour confirmer la livraison.';
  
             checkoutForm.reset();
             cartItems = [];
@@ -931,7 +953,7 @@ document.addEventListener('DOMContentLoaded', () => {
  
  
     // =========================
-    // FORMULÁRIOS: CONTACTO E B2B
+    // FORMULAIRES : CONTACT ET B2B
     // =========================
  
     const contactForm = document.getElementById('contact-form');
@@ -941,7 +963,7 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
  
             const feedback = contactForm.querySelector('.form-feedback');
-            feedback.textContent = 'Mensagem enviada com sucesso! Entraremos em contacto brevemente.';
+            feedback.textContent = 'Message envoyé avec succès ! Nous vous répondrons très bientôt.';
  
             contactForm.reset();
  
@@ -984,7 +1006,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         novoLead = data.lead;
                     }
                 } catch (err) {
-                    console.warn('Não foi possível contactar o backend, a guardar localmente:', err);
+                    console.warn('Impossible de joindre le backend, enregistrement local :', err);
                 }
             }
  
@@ -996,8 +1018,8 @@ document.addEventListener('DOMContentLoaded', () => {
  
             const feedback = document.getElementById('b2b-feedback');
             feedback.textContent = backendOnline
-                ? '✔ Pedido de parceria enviado! O dono da loja foi notificado por email.'
-                : '✔ Pedido de parceria enviado! A nossa equipa B2B entrará em contacto.';
+                ? '✔ Demande de partenariat envoyée ! Le propriétaire du site a été notifié par e-mail.'
+                : '✔ Demande de partenariat envoyée ! Notre équipe B2B vous contactera.';
  
             b2bForm.reset();
             renderAdminCompradores();
@@ -1010,7 +1032,7 @@ document.addEventListener('DOMContentLoaded', () => {
  
  
     // =========================
-    // PAINEL DE ADMINISTRAÇÃO
+    // PANNEAU D'ADMINISTRATION
     // =========================
  
     const adminLinks = document.querySelectorAll('.admin-link[data-panel]');
@@ -1028,7 +1050,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
  
-    // Ações Rápidas e "Ver todos os pedidos →" usam a mesma navegação
+    // Les actions rapides et « Voir toutes les commandes → » utilisent la même navigation
     document.querySelectorAll('.quick-action-card[data-panel], .quick-action-link[data-panel]').forEach(el => {
         el.addEventListener('click', (e) => {
             e.preventDefault();
@@ -1036,7 +1058,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
  
-    // Sequência de estados possíveis para um pedido (clicar no badge avança)
+    // Séquence des statuts d'une commande (un clic sur le badge fait avancer).
+    // Les valeurs internes restent celles de la base de données ; seul l'affichage est en français.
     const orderStatusFlow = ['Pendente', 'Confirmado', 'Em Curso', 'Concluído'];
  
     function statusClass(estado) {
@@ -1060,7 +1083,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
  
     function statusBadge(order) {
-        return `<span class="status-badge ${statusClass(order.estado)}" data-order-id="${order.id}" title="Clique para avançar o estado">${statusIcon(order.estado)} ${order.estado}</span>`;
+        return `<span class="status-badge ${statusClass(order.estado)}" data-order-id="${order.id}" title="Cliquez pour faire avancer le statut">${statusIcon(order.estado)} ${statusLabel(order.estado)}</span>`;
     }
  
     function cycleOrderStatus(orderId) {
@@ -1073,13 +1096,13 @@ document.addEventListener('DOMContentLoaded', () => {
         renderAdminDashboard();
         renderAdminPedidos();
  
-        // Sincroniza o novo estado com o backend, se estiver ligado
+        // Synchronise le nouveau statut avec le backend, s'il est connecté
         if (backendOnline) {
             fetch(`${API_URL}/pedidos/${orderId}/estado`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ estado: order.estado })
-            }).catch(err => console.warn('Não foi possível atualizar o estado no backend:', err));
+            }).catch(err => console.warn('Impossible de mettre à jour le statut dans le backend :', err));
         }
     }
  
@@ -1087,13 +1110,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const container = document.getElementById('admin-categoria-chart');
         if (!container) return;
  
-        // Agrega a quantidade vendida por categoria, a partir dos itens de todas as encomendas
+        // Additionne les quantités vendues par catégorie, à partir des articles de toutes les commandes
         const totals = {};
  
         orders.forEach(order => {
             (order.items || []).forEach(item => {
                 const productEl = Array.from(products).find(p => p.querySelector('h3').textContent.trim() === item.name);
-                const categoria = productEl ? productEl.dataset.categoria : 'Outros';
+                const categoria = productEl ? categoryLabel(productEl.dataset.categoria) : 'Autres';
                 totals[categoria] = (totals[categoria] || 0) + item.quantity;
             });
         });
@@ -1101,7 +1124,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
  
         if (entries.length === 0) {
-            container.innerHTML = '<p class="admin-empty-inline">Ainda sem vendas registadas.</p>';
+            container.innerHTML = '<p class="admin-empty-inline">Aucune vente enregistrée pour le moment.</p>';
             return;
         }
  
@@ -1139,13 +1162,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const body = document.getElementById('admin-pedidos-body');
         if (body) {
             if (orders.length === 0) {
-                body.innerHTML = '<tr><td colspan="4" class="admin-empty">Ainda não há pedidos registados.</td></tr>';
+                body.innerHTML = '<tr><td colspan="4" class="admin-empty">Aucune commande enregistrée pour le moment.</td></tr>';
             } else {
                 body.innerHTML = orders.slice(-5).reverse().map(o => `
                     <tr>
-                        <td>#PED-${o.id}</td>
+                        <td>#CMD-${o.id}</td>
                         <td>${o.nome}</td>
-                        <td>${formatEuro(o.total)}</td>
+                        <td>${formatPrix(o.total)}</td>
                         <td>${statusBadge(o)}</td>
                     </tr>
                 `).join('');
@@ -1155,9 +1178,8 @@ document.addEventListener('DOMContentLoaded', () => {
         renderCategoriaChart();
     }
  
-    // Guarda a última lista vinda do backend (para preencher o <select> de
-    // agricultor no formulário de produto, e para os botões Editar saberem
-    // que dados pré-preencher)
+    // Dernières listes reçues du backend (pour remplir la liste d'agriculteurs
+    // du formulaire produit et pré-remplir les formulaires « Modifier »)
     let backendAgricultores = [];
     let backendProdutos = [];
  
@@ -1181,14 +1203,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         <td>${count}</td>
                         <td>★ ${Number(a.rating || 0).toFixed(1)}</td>
                         <td>
-                            <button type="button" class="admin-action-btn" data-edit-agricultor="${a.id}">✏️ Editar</button>
-                            <button type="button" class="admin-action-btn danger" data-delete-agricultor="${a.id}">🗑 Apagar</button>
+                            <button type="button" class="admin-action-btn" data-edit-agricultor="${a.id}">✏️ Modifier</button>
+                            <button type="button" class="admin-action-btn danger" data-delete-agricultor="${a.id}">🗑 Supprimer</button>
                         </td>
                     </tr>
                 `;
             }).join('');
         } else {
-            // Sem backend: mostra os dados fixos do site, sem possibilidade de editar
+            // Sans backend : affiche les données fixes du site, sans modification possible
             body.innerHTML = Object.keys(farmersData).map(name => {
                 const f = farmersData[name];
                 const count = Array.from(products).filter(p => p.dataset.agricultor === name).length;
@@ -1207,7 +1229,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }).join('');
         }
  
-        // Preenche o <select> de agricultor no formulário de Novo/Editar Produto
+        // Remplit la liste d'agriculteurs du formulaire Nouveau / Modifier un produit
         const select = document.getElementById('produto-agricultor');
         if (select) {
             const nomes = backendOnline && backendAgricultores.length > 0
@@ -1228,24 +1250,24 @@ document.addEventListener('DOMContentLoaded', () => {
             body.innerHTML = backendProdutos.map(p => `
                 <tr>
                     <td>${p.nome}</td>
-                    <td>${p.categoria || '—'}</td>
+                    <td>${categoryLabel(p.categoria) || '—'}</td>
                     <td>${p.agricultor || '—'}</td>
-                    <td>${formatEuro(p.preco)} / ${p.unidade || 'un'}</td>
+                    <td>${formatPrix(p.preco)} / ${p.unidade || 'un'}</td>
                     <td>${p.stock ?? 0} ${p.unidade || ''}</td>
                     <td>
-                        <button type="button" class="admin-action-btn" data-edit-produto="${p.id}">✏️ Editar</button>
-                        <button type="button" class="admin-action-btn danger" data-delete-produto="${p.id}">🗑 Apagar</button>
+                        <button type="button" class="admin-action-btn" data-edit-produto="${p.id}">✏️ Modifier</button>
+                        <button type="button" class="admin-action-btn danger" data-delete-produto="${p.id}">🗑 Supprimer</button>
                     </td>
                 </tr>
             `).join('');
         } else {
-            // Sem backend: mostra o catálogo estático do site, sem possibilidade de editar
+            // Sans backend : affiche le catalogue statique du site, sans modification possible
             body.innerHTML = Array.from(products).map(p => `
                 <tr>
                     <td>${p.querySelector('h3').textContent.trim()}</td>
-                    <td>${p.dataset.categoria}</td>
+                    <td>${categoryLabel(p.dataset.categoria)}</td>
                     <td>${p.dataset.agricultor}</td>
-                    <td>${formatEuro(parseFloat(p.dataset.preco))} / ${p.dataset.unidade}</td>
+                    <td>${formatPrix(parseFloat(p.dataset.preco))} / ${p.dataset.unidade}</td>
                     <td>${p.dataset.stock} ${p.dataset.unidade}</td>
                     <td>—</td>
                 </tr>
@@ -1258,17 +1280,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!body) return;
  
         if (orders.length === 0) {
-            body.innerHTML = '<tr><td colspan="6" class="admin-empty">Ainda não há pedidos registados. Finalize uma encomenda no site para a ver aqui.</td></tr>';
+            body.innerHTML = '<tr><td colspan="6" class="admin-empty">Aucune commande enregistrée pour le moment. Finalisez une commande sur le site pour la voir ici.</td></tr>';
             return;
         }
  
         body.innerHTML = orders.slice().reverse().map(o => `
             <tr>
-                <td>#PED-${o.id}</td>
+                <td>#CMD-${o.id}</td>
                 <td>${o.nome}</td>
                 <td>${o.tipo || '—'}</td>
                 <td>${o.itens}</td>
-                <td>${formatEuro(o.total)}</td>
+                <td>${formatPrix(o.total)}</td>
                 <td>${statusBadge(o)}</td>
             </tr>
         `).join('');
@@ -1279,7 +1301,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!body) return;
  
         if (b2bLeads.length === 0) {
-            body.innerHTML = '<tr><td colspan="4" class="admin-empty">Ainda não há pedidos de parceria B2B registados.</td></tr>';
+            body.innerHTML = '<tr><td colspan="4" class="admin-empty">Aucune demande de partenariat B2B enregistrée pour le moment.</td></tr>';
             return;
         }
  
@@ -1312,9 +1334,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
  
     async function renderAdminAll() {
-        // Se o backend estiver ligado, a base de dados real é a fonte
-        // de verdade — traz sempre os dados mais recentes (de qualquer
-        // browser/computador que tenha feito encomendas).
+        // Si le backend est connecté, la vraie base de données fait foi :
+        // on récupère toujours les données les plus récentes.
         if (backendOnline) {
             try {
                 const [pedidosRes, leadsRes, produtosRes, agricultoresRes] = await Promise.all([
@@ -1328,7 +1349,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (produtosRes.ok) backendProdutos = await produtosRes.json();
                 if (agricultoresRes.ok) backendAgricultores = await agricultoresRes.json();
             } catch (err) {
-                console.warn('Não foi possível sincronizar com o backend, a usar dados locais:', err);
+                console.warn('Synchronisation avec le backend impossible, utilisation des données locales :', err);
             }
         }
  
@@ -1339,7 +1360,7 @@ document.addEventListener('DOMContentLoaded', () => {
         renderAdminCompradores();
     }
  
-    // Clique num badge de estado (Dashboard ou lista completa de Pedidos) avança o estado do pedido
+    // Un clic sur un badge de statut (tableau de bord ou liste des commandes) fait avancer la commande
     document.addEventListener('click', (e) => {
         const badge = e.target.closest('.status-badge[data-order-id]');
         if (badge) {
@@ -1347,19 +1368,19 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
  
-    // Botão "Guardar Alterações" em Configurações (demonstrativo, sem backend)
+    // Bouton « Enregistrer les modifications » des paramètres (démonstratif, sans backend)
     const configSaveBtn = document.getElementById('config-save-btn');
     if (configSaveBtn) {
         configSaveBtn.addEventListener('click', () => {
             const feedback = document.getElementById('config-feedback');
-            feedback.textContent = '✔ Definições guardadas com sucesso.';
+            feedback.textContent = '✔ Paramètres enregistrés avec succès.';
             setTimeout(() => { feedback.textContent = ''; }, 3000);
         });
     }
  
  
     // =========================
-    // CRUD DE PRODUTOS (Admin)
+    // CRUD DES PRODUITS (Admin)
     // =========================
  
     const produtoModal = document.getElementById('produto-modal');
@@ -1367,15 +1388,15 @@ document.addEventListener('DOMContentLoaded', () => {
  
     function openProdutoModal(produto = null) {
         if (!backendOnline) {
-            alert('É preciso o servidor (backend) estar ligado para adicionar ou editar produtos.\nConsulta o README do agromercado-backend.');
+            alert('Le serveur (backend) doit être démarré pour ajouter ou modifier des produits.\nConsultez le README du dossier backend.');
             return;
         }
  
-        document.getElementById('produto-modal-title').textContent = produto ? 'Editar Produto' : 'Novo Produto';
+        document.getElementById('produto-modal-title').textContent = produto ? 'Modifier le produit' : 'Nouveau produit';
         document.getElementById('produto-id').value = produto ? produto.id : '';
         document.getElementById('produto-nome').value = produto ? produto.nome : '';
         document.getElementById('produto-categoria').value = produto ? produto.categoria || '' : 'Frutas';
-        document.getElementById('produto-regiao').value = produto ? produto.regiao || '' : 'Alentejo';
+        document.getElementById('produto-regiao').value = produto ? produto.regiao || '' : 'Niayes';
         document.getElementById('produto-agricultor').value = produto ? produto.agricultor || '' : '';
         document.getElementById('produto-preco').value = produto ? produto.preco : '';
         document.getElementById('produto-unidade').value = produto ? produto.unidade || '' : 'kg';
@@ -1433,20 +1454,20 @@ document.addEventListener('DOMContentLoaded', () => {
                     body: JSON.stringify(dados)
                 });
  
-                if (!res.ok) throw new Error('Falha ao guardar');
+                if (!res.ok) throw new Error('Échec de l\'enregistrement');
  
-                feedback.textContent = '✔ Produto guardado com sucesso!';
+                feedback.textContent = '✔ Produit enregistré avec succès !';
                 await renderAdminAll();
  
                 setTimeout(closeProdutoModal, 800);
             } catch (err) {
-                feedback.textContent = '❌ Erro ao guardar o produto. Confirma que o servidor está ligado.';
+                feedback.textContent = '❌ Erreur lors de l\'enregistrement du produit. Vérifiez que le serveur est démarré.';
                 console.error(err);
             }
         });
     }
  
-    // Delegação: botões Editar/Apagar de cada linha da tabela de Produtos
+    // Délégation : boutons Modifier / Supprimer de chaque ligne du tableau des produits
     document.addEventListener('click', async (e) => {
         const editBtn = e.target.closest('[data-edit-produto]');
         if (editBtn) {
@@ -1459,14 +1480,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (delBtn) {
             const id = Number(delBtn.dataset.deleteProduto);
             const produto = backendProdutos.find(p => p.id === id);
-            if (!confirm(`Apagar o produto "${produto ? produto.nome : id}"? Esta ação não pode ser desfeita.`)) return;
+            if (!confirm(`Supprimer le produit « ${produto ? produto.nome : id} » ? Cette action est irréversible.`)) return;
  
             try {
                 const res = await fetch(`${API_URL}/produtos/${id}`, { method: 'DELETE' });
-                if (!res.ok) throw new Error('Falha ao apagar');
+                if (!res.ok) throw new Error('Échec de la suppression');
                 await renderAdminAll();
             } catch (err) {
-                alert('Não foi possível apagar o produto. Confirma que o servidor está ligado.');
+                alert('Impossible de supprimer le produit. Vérifiez que le serveur est démarré.');
                 console.error(err);
             }
         }
@@ -1474,7 +1495,7 @@ document.addEventListener('DOMContentLoaded', () => {
  
  
     // =========================
-    // CRUD DE AGRICULTORES (Admin)
+    // CRUD DES AGRICULTEURS (Admin)
     // =========================
  
     const agricultorModal = document.getElementById('agricultor-modal');
@@ -1482,11 +1503,11 @@ document.addEventListener('DOMContentLoaded', () => {
  
     function openAgricultorModal(agricultor = null) {
         if (!backendOnline) {
-            alert('É preciso o servidor (backend) estar ligado para adicionar ou editar agricultores.\nConsulta o README do agromercado-backend.');
+            alert('Le serveur (backend) doit être démarré pour ajouter ou modifier des agriculteurs.\nConsultez le README du dossier backend.');
             return;
         }
  
-        document.getElementById('agricultor-modal-title').textContent = agricultor ? 'Editar Agricultor' : 'Novo Agricultor';
+        document.getElementById('agricultor-modal-title').textContent = agricultor ? 'Modifier l\'agriculteur' : 'Nouvel agriculteur';
         document.getElementById('agricultor-id').value = agricultor ? agricultor.id : '';
         document.getElementById('agricultor-nome').value = agricultor ? agricultor.nome : '';
         document.getElementById('agricultor-quinta').value = agricultor ? agricultor.quinta || '' : '';
@@ -1550,20 +1571,20 @@ document.addEventListener('DOMContentLoaded', () => {
                     body: JSON.stringify(dados)
                 });
  
-                if (!res.ok) throw new Error('Falha ao guardar');
+                if (!res.ok) throw new Error('Échec de l\'enregistrement');
  
-                feedback.textContent = '✔ Agricultor guardado com sucesso!';
+                feedback.textContent = '✔ Agriculteur enregistré avec succès !';
                 await renderAdminAll();
  
                 setTimeout(closeAgricultorModal, 800);
             } catch (err) {
-                feedback.textContent = '❌ Erro ao guardar o agricultor. Confirma que o servidor está ligado.';
+                feedback.textContent = '❌ Erreur lors de l\'enregistrement de l\'agriculteur. Vérifiez que le serveur est démarré.';
                 console.error(err);
             }
         });
     }
  
-    // Delegação: botões Editar/Apagar de cada linha da tabela de Agricultores
+    // Délégation : boutons Modifier / Supprimer de chaque ligne du tableau des agriculteurs
     document.addEventListener('click', async (e) => {
         const editBtn = e.target.closest('[data-edit-agricultor]');
         if (editBtn) {
@@ -1576,21 +1597,21 @@ document.addEventListener('DOMContentLoaded', () => {
         if (delBtn) {
             const id = Number(delBtn.dataset.deleteAgricultor);
             const agricultor = backendAgricultores.find(a => a.id === id);
-            if (!confirm(`Apagar o agricultor "${agricultor ? agricultor.nome : id}"? Esta ação não pode ser desfeita.`)) return;
+            if (!confirm(`Supprimer l'agriculteur « ${agricultor ? agricultor.nome : id} » ? Cette action est irréversible.`)) return;
  
             try {
                 const res = await fetch(`${API_URL}/agricultores/${id}`, { method: 'DELETE' });
-                if (!res.ok) throw new Error('Falha ao apagar');
+                if (!res.ok) throw new Error('Échec de la suppression');
                 await renderAdminAll();
             } catch (err) {
-                alert('Não foi possível apagar o agricultor. Confirma que o servidor está ligado.');
+                alert('Impossible de supprimer l\'agriculteur. Vérifiez que le serveur est démarré.');
                 console.error(err);
             }
         }
     });
  
  
-    // Estado inicial do carrinho (vazio)
+    // État initial du panier (vide)
     renderCart();
     renderAdminAll();
  

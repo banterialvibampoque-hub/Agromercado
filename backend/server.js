@@ -1,12 +1,13 @@
 // server.js
-// Backend do AgroMercado: recebe pedidos e leads B2B do site, guarda-os
-// numa base de dados SQLite real (agromercado.db) e envia notificação por
-// email ao dono do site.
+// Backend d'AgroMercado : reçoit les commandes et les demandes B2B du site,
+// les enregistre dans une vraie base de données SQLite (agromercado.db) et
+// envoie une notification par e-mail au propriétaire du site.
 
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
 const db = require('./database');
-const { notificarNovoPedido, notificarNovoLeadB2B } = require('./emailer');
+const { notifierNouvelleCommande, notifierNouveauLeadB2B } = require('./emailer');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -14,194 +15,197 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 
+// Sert le frontend (index.html, css, js, images) depuis le dossier ../frontend
+app.use(express.static(path.join(__dirname, '../frontend')));
+
 // ------------------------------------------------------------------
-// PEDIDOS
+// COMMANDES
 // ------------------------------------------------------------------
 
-// Criar um novo pedido (chamado pelo Checkout do site)
-app.post('/api/pedidos', async (req, res) => {
+// Créer une nouvelle commande (appelé par le formulaire de commande du site)
+app.post('/api/commandes', async (req, res) => {
     try {
-        const { nome, email, telefone, tipo_cliente, morada, notas, total, itens } = req.body;
+        const { nom, email, telephone, type_client, adresse, notes, total, articles } = req.body;
 
-        if (!nome || !email || !total) {
-            return res.status(400).json({ erro: 'Campos obrigatórios em falta (nome, email, total).' });
+        if (!nom || !email || !total) {
+            return res.status(400).json({ erreur: 'Champs obligatoires manquants (nom, e-mail, total).' });
         }
 
-        const pedidoId = db.criarPedido({ nome, email, telefone, tipo_cliente, morada, notas, total, itens });
-        const [pedidoCompleto] = db.listarPedidos().filter(p => p.id === pedidoId);
+        const commandeId = db.creerCommande({ nom, email, telephone, type_client, adresse, notes, total, articles });
+        const commandeComplete = db.listerCommandes().find(c => c.id === commandeId);
 
-        // Notificação por email ao dono do site (não bloqueia a resposta se falhar)
-        notificarNovoPedido(pedidoCompleto);
+        // Notification par e-mail au propriétaire (ne bloque pas la réponse en cas d'échec)
+        notifierNouvelleCommande(commandeComplete);
 
-        res.status(201).json({ ok: true, pedido: pedidoCompleto });
+        res.status(201).json({ ok: true, commande: commandeComplete });
     } catch (err) {
         console.error(err);
-        res.status(500).json({ erro: 'Erro ao guardar o pedido.' });
+        res.status(500).json({ erreur: 'Erreur lors de l’enregistrement de la commande.' });
     }
 });
 
-// Listar todos os pedidos (usado pelo Painel de Administração)
-app.get('/api/pedidos', (req, res) => {
+// Lister toutes les commandes (utilisé par le panneau d'administration)
+app.get('/api/commandes', (req, res) => {
     try {
-        res.json(db.listarPedidos());
+        res.json(db.listerCommandes());
     } catch (err) {
         console.error(err);
-        res.status(500).json({ erro: 'Erro ao carregar pedidos.' });
+        res.status(500).json({ erreur: 'Erreur lors du chargement des commandes.' });
     }
 });
 
-// Atualizar o estado de um pedido (Pendente → Confirmado → Em Curso → Concluído)
-app.patch('/api/pedidos/:id/estado', (req, res) => {
+// Mettre à jour le statut d'une commande (en attente → confirmée → en cours → terminée)
+app.patch('/api/commandes/:id/statut', (req, res) => {
     try {
-        const { estado } = req.body;
-        if (!estado) return res.status(400).json({ erro: 'Estado em falta.' });
+        const { statut } = req.body;
+        if (!statut) return res.status(400).json({ erreur: 'Statut manquant.' });
 
-        db.atualizarEstadoPedido(Number(req.params.id), estado);
+        db.mettreAJourStatutCommande(Number(req.params.id), statut);
         res.json({ ok: true });
     } catch (err) {
         console.error(err);
-        res.status(500).json({ erro: 'Erro ao atualizar estado do pedido.' });
+        res.status(500).json({ erreur: 'Erreur lors de la mise à jour du statut de la commande.' });
     }
 });
 
 // ------------------------------------------------------------------
-// COMPRADORES B2B
+// ACHETEURS B2B
 // ------------------------------------------------------------------
 
 app.post('/api/b2b', async (req, res) => {
     try {
-        const { empresa, tipo, contacto, email, telefone, localizacao, mensagem } = req.body;
+        const { entreprise, type, contact, email, telephone, localisation, message } = req.body;
 
-        if (!empresa) {
-            return res.status(400).json({ erro: 'Nome da empresa em falta.' });
+        if (!entreprise) {
+            return res.status(400).json({ erreur: 'Nom de l’entreprise manquant.' });
         }
 
-        const leadId = db.criarLeadB2B({ empresa, tipo, contacto, email, telefone, localizacao, mensagem });
-        const leadCompleto = db.listarLeadsB2B().find(l => l.id === leadId);
+        const leadId = db.creerLeadB2B({ entreprise, type, contact, email, telephone, localisation, message });
+        const leadComplet = db.listerLeadsB2B().find(l => l.id === leadId);
 
-        notificarNovoLeadB2B(leadCompleto);
+        notifierNouveauLeadB2B(leadComplet);
 
-        res.status(201).json({ ok: true, lead: leadCompleto });
+        res.status(201).json({ ok: true, lead: leadComplet });
     } catch (err) {
         console.error(err);
-        res.status(500).json({ erro: 'Erro ao guardar o pedido de parceria.' });
+        res.status(500).json({ erreur: 'Erreur lors de l’enregistrement de la demande de partenariat.' });
     }
 });
 
 app.get('/api/b2b', (req, res) => {
     try {
-        res.json(db.listarLeadsB2B());
+        res.json(db.listerLeadsB2B());
     } catch (err) {
         console.error(err);
-        res.status(500).json({ erro: 'Erro ao carregar pedidos B2B.' });
+        res.status(500).json({ erreur: 'Erreur lors du chargement des demandes B2B.' });
     }
 });
 
 // ------------------------------------------------------------------
-// AGRICULTORES
+// AGRICULTEURS
 // ------------------------------------------------------------------
 
-app.get('/api/agricultores', (req, res) => {
+app.get('/api/agriculteurs', (req, res) => {
     try {
-        res.json(db.listarAgricultores());
+        res.json(db.listerAgriculteurs());
     } catch (err) {
         console.error(err);
-        res.status(500).json({ erro: 'Erro ao carregar agricultores.' });
+        res.status(500).json({ erreur: 'Erreur lors du chargement des agriculteurs.' });
     }
 });
 
-app.post('/api/agricultores', (req, res) => {
+app.post('/api/agriculteurs', (req, res) => {
     try {
-        if (!req.body.nome) {
-            return res.status(400).json({ erro: 'Nome do agricultor em falta.' });
+        if (!req.body.nom) {
+            return res.status(400).json({ erreur: 'Nom de l’agriculteur manquant.' });
         }
-        const id = db.criarAgricultor(req.body);
+        const id = db.creerAgriculteur(req.body);
         res.status(201).json({ ok: true, id });
     } catch (err) {
         console.error(err);
-        res.status(500).json({ erro: 'Erro ao criar agricultor.' });
+        res.status(500).json({ erreur: 'Erreur lors de la création de l’agriculteur.' });
     }
 });
 
-app.put('/api/agricultores/:id', (req, res) => {
+app.put('/api/agriculteurs/:id', (req, res) => {
     try {
-        if (!req.body.nome) {
-            return res.status(400).json({ erro: 'Nome do agricultor em falta.' });
+        if (!req.body.nom) {
+            return res.status(400).json({ erreur: 'Nom de l’agriculteur manquant.' });
         }
-        db.atualizarAgricultor(Number(req.params.id), req.body);
+        db.mettreAJourAgriculteur(Number(req.params.id), req.body);
         res.json({ ok: true });
     } catch (err) {
         console.error(err);
-        res.status(500).json({ erro: 'Erro ao atualizar agricultor.' });
+        res.status(500).json({ erreur: 'Erreur lors de la modification de l’agriculteur.' });
     }
 });
 
-app.delete('/api/agricultores/:id', (req, res) => {
+app.delete('/api/agriculteurs/:id', (req, res) => {
     try {
-        db.apagarAgricultor(Number(req.params.id));
+        db.supprimerAgriculteur(Number(req.params.id));
         res.json({ ok: true });
     } catch (err) {
         console.error(err);
-        res.status(500).json({ erro: 'Erro ao apagar agricultor.' });
+        res.status(500).json({ erreur: 'Erreur lors de la suppression de l’agriculteur.' });
     }
 });
 
 // ------------------------------------------------------------------
-// PRODUTOS
+// PRODUITS
 // ------------------------------------------------------------------
 
-app.get('/api/produtos', (req, res) => {
+app.get('/api/produits', (req, res) => {
     try {
-        res.json(db.listarProdutos());
+        res.json(db.listerProduits());
     } catch (err) {
         console.error(err);
-        res.status(500).json({ erro: 'Erro ao carregar produtos.' });
+        res.status(500).json({ erreur: 'Erreur lors du chargement des produits.' });
     }
 });
 
-app.post('/api/produtos', (req, res) => {
+app.post('/api/produits', (req, res) => {
     try {
-        if (!req.body.nome || !req.body.preco) {
-            return res.status(400).json({ erro: 'Nome e preço do produto são obrigatórios.' });
+        if (!req.body.nom || !req.body.prix) {
+            return res.status(400).json({ erreur: 'Le nom et le prix du produit sont obligatoires.' });
         }
-        const id = db.criarProduto(req.body);
+        const id = db.creerProduit(req.body);
         res.status(201).json({ ok: true, id });
     } catch (err) {
         console.error(err);
-        res.status(500).json({ erro: 'Erro ao criar produto.' });
+        res.status(500).json({ erreur: 'Erreur lors de la création du produit.' });
     }
 });
 
-app.put('/api/produtos/:id', (req, res) => {
+app.put('/api/produits/:id', (req, res) => {
     try {
-        if (!req.body.nome || !req.body.preco) {
-            return res.status(400).json({ erro: 'Nome e preço do produto são obrigatórios.' });
+        if (!req.body.nom || !req.body.prix) {
+            return res.status(400).json({ erreur: 'Le nom et le prix du produit sont obligatoires.' });
         }
-        db.atualizarProduto(Number(req.params.id), req.body);
+        db.mettreAJourProduit(Number(req.params.id), req.body);
         res.json({ ok: true });
     } catch (err) {
         console.error(err);
-        res.status(500).json({ erro: 'Erro ao atualizar produto.' });
+        res.status(500).json({ erreur: 'Erreur lors de la modification du produit.' });
     }
 });
 
-app.delete('/api/produtos/:id', (req, res) => {
+app.delete('/api/produits/:id', (req, res) => {
     try {
-        db.apagarProduto(Number(req.params.id));
+        db.supprimerProduit(Number(req.params.id));
         res.json({ ok: true });
     } catch (err) {
         console.error(err);
-        res.status(500).json({ erro: 'Erro ao apagar produto.' });
+        res.status(500).json({ erreur: 'Erreur lors de la suppression du produit.' });
     }
 });
 
 // ------------------------------------------------------------------
 
 app.get('/api/health', (req, res) => {
-    res.json({ ok: true, mensagem: 'Servidor AgroMercado a funcionar.' });
+    res.json({ ok: true, message: 'Serveur AgroMercado en fonctionnement.' });
 });
 
 app.listen(PORT, () => {
-    console.log(`\n🌱 Servidor AgroMercado a correr em http://localhost:${PORT}`);
-    console.log(`   Base de dados: agromercado.db (SQLite)\n`);
+    console.log(`\n🌱 Serveur AgroMercado en cours d’exécution sur http://localhost:${PORT}`);
+    console.log(`   Base de données : agromercado.db (SQLite)\n`);
 });
