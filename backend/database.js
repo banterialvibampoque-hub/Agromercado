@@ -28,6 +28,24 @@ db.exec(`
     );
 `);
 
+// Comptes clients : seul le hash du mot de passe est enregistré
+db.exec(`
+    CREATE TABLE IF NOT EXISTS clients (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nom TEXT NOT NULL,
+        email TEXT NOT NULL UNIQUE,
+        telephone TEXT,
+        mot_de_passe_hash TEXT NOT NULL,
+        cree_le TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+`);
+
+// Migration : lie chaque commande au compte du client (sans supprimer la base existante)
+const colonnesCommandes = db.prepare(`PRAGMA table_info(commandes)`).all().map(c => c.name);
+if (!colonnesCommandes.includes('client_id')) {
+    db.exec(`ALTER TABLE commandes ADD COLUMN client_id INTEGER`);
+}
+
 db.exec(`
     CREATE TABLE IF NOT EXISTS commande_articles (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -178,12 +196,12 @@ function supprimerProduit(id) {
 // Fonctions utilitaires (Commandes)
 // ------------------------------------------------------------------
 
-function creerCommande({ nom, email, telephone, type_client, adresse, notes, total, articles }) {
+function creerCommande({ nom, email, telephone, type_client, adresse, notes, total, articles, client_id }) {
     const insererCommande = db.prepare(`
-        INSERT INTO commandes (nom, email, telephone, type_client, adresse, notes, total)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO commandes (nom, email, telephone, type_client, adresse, notes, total, client_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
-    const result = insererCommande.run(nom, email, telephone || null, type_client || null, adresse || null, notes || null, total);
+    const result = insererCommande.run(nom, email, telephone || null, type_client || null, adresse || null, notes || null, total, client_id || null);
     const commandeId = Number(result.lastInsertRowid);
 
     const insererArticle = db.prepare(`
@@ -228,7 +246,30 @@ function listerLeadsB2B() {
     return db.prepare(`SELECT * FROM leads_b2b ORDER BY id DESC`).all();
 }
 
+// ------------------------------------------------------------------
+// Fonctions utilitaires (Clients)
+// ------------------------------------------------------------------
+
+function creerClient({ nom, email, telephone, mot_de_passe_hash }) {
+    const result = db.prepare(`
+        INSERT INTO clients (nom, email, telephone, mot_de_passe_hash)
+        VALUES (?, ?, ?, ?)
+    `).run(nom, email, telephone || null, mot_de_passe_hash);
+    return Number(result.lastInsertRowid);
+}
+
+function trouverClientParEmail(email) {
+    return db.prepare(`SELECT * FROM clients WHERE email = ?`).get(email);
+}
+
+function trouverClientParId(id) {
+    return db.prepare(`SELECT * FROM clients WHERE id = ?`).get(id);
+}
+
 module.exports = {
+    creerClient,
+    trouverClientParEmail,
+    trouverClientParId,
     creerCommande,
     listerCommandes,
     mettreAJourStatutCommande,

@@ -8,12 +8,29 @@ const cors = require('cors');
 const path = require('path');
 const db = require('./database');
 const { notifierNouvelleCommande, notifierNouveauLeadB2B } = require('./emailer');
+const { installerRoutesAuth, exigerAdmin, installerRoutesClients, exigerClient } = require('./auth');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+app.disable('x-powered-by');
+
+// En-têtes de sécurité de base
+app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'same-origin');
+    next();
+});
+
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '200kb' }));
+
+// Connexion / déconnexion de l'administrateur (voir auth.js)
+installerRoutesAuth(app);
+
+// Comptes clients : inscription, connexion, déconnexion (voir auth.js)
+installerRoutesClients(app);
 
 // Sert le frontend (index.html, css, js, images) depuis le dossier ../frontend
 app.use(express.static(path.join(__dirname, '../frontend')));
@@ -22,16 +39,23 @@ app.use(express.static(path.join(__dirname, '../frontend')));
 // COMMANDES
 // ------------------------------------------------------------------
 
-// Créer une nouvelle commande (appelé par le formulaire de commande du site)
-app.post('/api/commandes', async (req, res) => {
+// Créer une nouvelle commande (réservé aux clients connectés)
+app.post('/api/commandes', exigerClient, async (req, res) => {
     try {
-        const { nom, email, telephone, type_client, adresse, notes, total, articles } = req.body;
+        const { telephone, type_client, adresse, notes, total, articles } = req.body;
 
-        if (!nom || !email || !total) {
-            return res.status(400).json({ erreur: 'Champs obligatoires manquants (nom, e-mail, total).' });
+        // L'identité vient du compte connecté (pas du formulaire)
+        const nom = (req.body.nom || '').trim() || req.client.nom;
+        const email = req.client.email;
+
+        if (!total || !Array.isArray(articles) || articles.length === 0) {
+            return res.status(400).json({ erreur: 'Commande invalide : panier vide ou total manquant.' });
         }
 
-        const commandeId = db.creerCommande({ nom, email, telephone, type_client, adresse, notes, total, articles });
+        const commandeId = db.creerCommande({
+            nom, email, telephone, type_client, adresse, notes, total, articles,
+            client_id: req.client.id
+        });
         const commandeComplete = db.listerCommandes().find(c => c.id === commandeId);
 
         // Notification par e-mail au propriétaire (ne bloque pas la réponse en cas d'échec)
@@ -45,7 +69,7 @@ app.post('/api/commandes', async (req, res) => {
 });
 
 // Lister toutes les commandes (utilisé par le panneau d'administration)
-app.get('/api/commandes', (req, res) => {
+app.get('/api/commandes', exigerAdmin, (req, res) => {
     try {
         res.json(db.listerCommandes());
     } catch (err) {
@@ -55,10 +79,11 @@ app.get('/api/commandes', (req, res) => {
 });
 
 // Mettre à jour le statut d'une commande (en attente → confirmée → en cours → terminée)
-app.patch('/api/commandes/:id/statut', (req, res) => {
+app.patch('/api/commandes/:id/statut', exigerAdmin, (req, res) => {
     try {
         const { statut } = req.body;
-        if (!statut) return res.status(400).json({ erreur: 'Statut manquant.' });
+        const statutsValides = ['En attente', 'Confirmée', 'En cours', 'Terminée'];
+        if (!statutsValides.includes(statut)) return res.status(400).json({ erreur: 'Statut invalide.' });
 
         db.mettreAJourStatutCommande(Number(req.params.id), statut);
         res.json({ ok: true });
@@ -92,7 +117,7 @@ app.post('/api/b2b', async (req, res) => {
     }
 });
 
-app.get('/api/b2b', (req, res) => {
+app.get('/api/b2b', exigerAdmin, (req, res) => {
     try {
         res.json(db.listerLeadsB2B());
     } catch (err) {
@@ -114,7 +139,7 @@ app.get('/api/agriculteurs', (req, res) => {
     }
 });
 
-app.post('/api/agriculteurs', (req, res) => {
+app.post('/api/agriculteurs', exigerAdmin, (req, res) => {
     try {
         if (!req.body.nom) {
             return res.status(400).json({ erreur: 'Nom de l’agriculteur manquant.' });
@@ -127,7 +152,7 @@ app.post('/api/agriculteurs', (req, res) => {
     }
 });
 
-app.put('/api/agriculteurs/:id', (req, res) => {
+app.put('/api/agriculteurs/:id', exigerAdmin, (req, res) => {
     try {
         if (!req.body.nom) {
             return res.status(400).json({ erreur: 'Nom de l’agriculteur manquant.' });
@@ -140,7 +165,7 @@ app.put('/api/agriculteurs/:id', (req, res) => {
     }
 });
 
-app.delete('/api/agriculteurs/:id', (req, res) => {
+app.delete('/api/agriculteurs/:id', exigerAdmin, (req, res) => {
     try {
         db.supprimerAgriculteur(Number(req.params.id));
         res.json({ ok: true });
@@ -163,7 +188,7 @@ app.get('/api/produits', (req, res) => {
     }
 });
 
-app.post('/api/produits', (req, res) => {
+app.post('/api/produits', exigerAdmin, (req, res) => {
     try {
         if (!req.body.nom || !req.body.prix) {
             return res.status(400).json({ erreur: 'Le nom et le prix du produit sont obligatoires.' });
@@ -176,7 +201,7 @@ app.post('/api/produits', (req, res) => {
     }
 });
 
-app.put('/api/produits/:id', (req, res) => {
+app.put('/api/produits/:id', exigerAdmin, (req, res) => {
     try {
         if (!req.body.nom || !req.body.prix) {
             return res.status(400).json({ erreur: 'Le nom et le prix du produit sont obligatoires.' });
@@ -189,7 +214,7 @@ app.put('/api/produits/:id', (req, res) => {
     }
 });
 
-app.delete('/api/produits/:id', (req, res) => {
+app.delete('/api/produits/:id', exigerAdmin, (req, res) => {
     try {
         db.supprimerProduit(Number(req.params.id));
         res.json({ ok: true });
@@ -204,6 +229,11 @@ app.delete('/api/produits/:id', (req, res) => {
 app.get('/api/health', (req, res) => {
     res.json({ ok: true, message: 'Serveur AgroMercado en fonctionnement.' });
 });
+
+if (!process.env.ADMIN_PASSWORD_HASH) {
+    console.warn('⚠️  Aucun mot de passe administrateur configuré : le panneau d’administration est verrouillé.');
+    console.warn('   Lancez « npm run admin-password » puis ajoutez la ligne affichée dans backend/.env\n');
+}
 
 app.listen(PORT, () => {
     console.log(`\n🌱 Serveur AgroMercado en cours d’exécution sur http://localhost:${PORT}`);

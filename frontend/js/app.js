@@ -1,9 +1,9 @@
 document.addEventListener('DOMContentLoaded', () => {
- 
+
     // =========================
     // CONNEXION AU BACKEND (vraie base de données)
     // =========================
-    // Si le serveur (dossier backend, "npm start") tourne, le site enregistre
+    // Si le serveur (dossier backend, "node server.js") tourne, le site enregistre
     // les commandes dans une vraie base de données et le propriétaire est
     // notifié par e-mail. Sinon, le site fonctionne quand même, mais les
     // données restent seulement en mémoire dans le navigateur.
@@ -11,1197 +11,1660 @@ document.addEventListener('DOMContentLoaded', () => {
     // car certains navigateurs (Safari) traitent les deux comme des origines différentes.
     const API_HOST = window.location.hostname || 'localhost';
     const API_URL = `http://${API_HOST}:3000/api`;
-    let backendOnline = false;
- 
-    // Valeurs internes (stockées en base) -> libellés affichés en français.
-    // Les valeurs internes ne changent pas pour rester compatibles avec le backend.
-    const CATEGORY_LABELS = {
+    let backendEnLigne = false;
+
+    // NOTE : les identifiants (id), les classes CSS, les attributs data-* et les noms
+    // des champs de formulaire de index.html ne changent pas. Seuls les noms utilisés
+    // dans le JavaScript et dans l'API (backend) sont en français.
+
+    // Catégories : "Frutas" est la valeur utilisée dans index.html ;
+    // "Fruits" est la valeur enregistrée dans la base de données.
+    const LIBELLES_CATEGORIES = {
         'Frutas': 'Fruits',
+        'Fruits': 'Fruits',
         'Legumes': 'Légumes'
     };
-    const STATUS_LABELS = {
-        'Pendente': 'En attente',
-        'Confirmado': 'Confirmée',
-        'Em Curso': 'En cours',
-        'Concluído': 'Terminée'
-    };
- 
-    function categoryLabel(cat) { return CATEGORY_LABELS[cat] || cat || ''; }
-    function statusLabel(st) { return STATUS_LABELS[st] || st; }
-    function plural(n, singular, pluralForm) { return n !== 1 ? pluralForm : singular; }
- 
+
+    function libelleCategorie(cat) { return LIBELLES_CATEGORIES[cat] || cat || ''; }
+    function categorieVersFormulaire(cat) { return cat === 'Fruits' ? 'Frutas' : cat; }
+    function categorieDepuisFormulaire(cat) { return cat === 'Frutas' ? 'Fruits' : cat; }
+    function pluriel(n, singulier, formePlurielle) { return n !== 1 ? formePlurielle : singulier; }
+
     // Prix en francs CFA (FCFA / XOF), sans décimales : 1 450 FCFA
-    function formatPrix(value) {
-        return Math.round(Number(value) || 0).toLocaleString('fr-FR') + ' FCFA';
+    function formaterPrix(valeur) {
+        return Math.round(Number(valeur) || 0).toLocaleString('fr-FR') + ' FCFA';
     }
- 
-    async function checkBackend() {
+
+    async function verifierBackend() {
         try {
             const res = await fetch(`${API_URL}/health`, { signal: AbortSignal.timeout(2500) });
-            backendOnline = res.ok;
+            backendEnLigne = res.ok;
         } catch (err) {
-            backendOnline = false;
+            backendEnLigne = false;
             console.warn('Backend inaccessible à', API_URL, err);
         }
-        updateBackendStatusUI();
-        return backendOnline;
+        mettreAJourStatutBackend();
+        return backendEnLigne;
     }
- 
-    function updateBackendStatusUI() {
+
+    function mettreAJourStatutBackend() {
         const el = document.getElementById('backend-status');
         if (!el) return;
-        el.textContent = backendOnline
+        el.textContent = backendEnLigne
             ? '🟢 Serveur connecté — les commandes sont enregistrées dans la base de données'
             : '🟡 Serveur hors ligne — les commandes ne sont conservées que pendant cette session du navigateur';
-        el.className = backendOnline ? 'backend-status online' : 'backend-status offline';
+        el.className = backendEnLigne ? 'backend-status online' : 'backend-status offline';
     }
- 
-    checkBackend();
- 
+
+    verifierBackend();
+
+    // =========================
+    // CONNEXION ADMINISTRATEUR
+    // =========================
+    // Le serveur vérifie le mot de passe et envoie un cookie de session sécurisé.
+    // Pour que ce cookie fonctionne, le site doit être ouvert depuis le serveur
+    // (http://localhost:3000) et non depuis Live Server (port 5500).
+
+    let adminConnecte = false;
+
+    // Évite qu'un texte saisi par un client (nom, entreprise...) soit interprété comme du HTML
+    function echapperHtml(texte) {
+        return String(texte ?? '').replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+    }
+
+    async function verifierSessionAdmin() {
+        try {
+            const res = await fetch(`${API_URL}/admin/session`);
+            const data = await res.json();
+            adminConnecte = !!data.connecte;
+        } catch (err) {
+            adminConnecte = false;
+        }
+        mettreAJourBoutonDeconnexion();
+        return adminConnecte;
+    }
+
+    function sessionAdminExpiree() {
+        adminConnecte = false;
+        mettreAJourBoutonDeconnexion();
+        allerALaPage('inicio');
+        ouvrirModaleAdmin();
+    }
+
+    function ouvrirModaleAdmin() {
+        let overlay = document.getElementById('admin-login-overlay');
+
+        if (!overlay) {
+            const style = document.createElement('style');
+            style.textContent = `
+                #admin-login-overlay { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none;
+                    align-items:center; justify-content:center; z-index:10000; padding:16px; }
+                #admin-login-box { background:#fff; border-radius:14px; padding:28px; width:100%; max-width:380px;
+                    box-shadow:0 10px 40px rgba(0,0,0,.3); font-family:inherit; }
+                #admin-login-box h2 { margin:0 0 6px; color:#285b35; }
+                #admin-login-box p { margin:0 0 16px; color:#555; font-size:.92rem; }
+                #admin-login-box input { width:100%; padding:11px 12px; border:1px solid #bbb; border-radius:8px;
+                    font:inherit; box-sizing:border-box; margin-bottom:12px; }
+                #admin-login-box button { padding:10px 16px; border-radius:8px; border:0; font:inherit; cursor:pointer; }
+                #admin-login-submit { background:#285b35; color:#fff; }
+                #admin-login-cancel { background:#eee; margin-left:8px; }
+                #admin-login-error { color:#b3261e; font-size:.9rem; min-height:1.2em; margin-top:10px; }
+                #admin-logout-btn { display:none; margin:0 0 16px; padding:8px 14px; border-radius:8px;
+                    border:1px solid #285b35; background:#fff; color:#285b35; font:inherit; cursor:pointer; }
+            `;
+            document.head.appendChild(style);
+
+            overlay = document.createElement('div');
+            overlay.id = 'admin-login-overlay';
+            overlay.innerHTML = `
+                <div id="admin-login-box" role="dialog" aria-modal="true" aria-labelledby="admin-login-title">
+                    <h2 id="admin-login-title">🔒 Espace administrateur</h2>
+                    <p>Entrez le mot de passe pour accéder au panneau d'administration.</p>
+                    <input type="password" id="admin-login-password" placeholder="Mot de passe" autocomplete="current-password">
+                    <button type="button" id="admin-login-submit">Se connecter</button>
+                    <button type="button" id="admin-login-cancel">Annuler</button>
+                    <div id="admin-login-error"></div>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+
+            const champ = document.getElementById('admin-login-password');
+            const erreurEl = document.getElementById('admin-login-error');
+            const boutonValider = document.getElementById('admin-login-submit');
+
+            async function seConnecter() {
+                erreurEl.textContent = '';
+                boutonValider.disabled = true;
+                try {
+                    const res = await fetch(`${API_URL}/admin/login`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ mot_de_passe: champ.value })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        erreurEl.textContent = data.erreur || 'Connexion impossible.';
+                        return;
+                    }
+                    adminConnecte = true;
+                    champ.value = '';
+                    overlay.style.display = 'none';
+                    mettreAJourBoutonDeconnexion();
+                    allerALaPage('admin');
+                } catch (err) {
+                    erreurEl.textContent = 'Serveur injoignable. Vérifiez qu’il est démarré et ouvrez le site depuis http://localhost:3000.';
+                } finally {
+                    boutonValider.disabled = false;
+                }
+            }
+
+            boutonValider.addEventListener('click', seConnecter);
+            champ.addEventListener('keydown', (e) => { if (e.key === 'Enter') seConnecter(); });
+            document.getElementById('admin-login-cancel').addEventListener('click', () => {
+                overlay.style.display = 'none';
+                champ.value = '';
+            });
+        }
+
+        document.getElementById('admin-login-error').textContent = '';
+        overlay.style.display = 'flex';
+        document.getElementById('admin-login-password').focus();
+    }
+
+    function mettreAJourBoutonDeconnexion() {
+        const adminPage = document.getElementById('admin');
+        if (!adminPage) return;
+
+        let bouton = document.getElementById('admin-logout-btn');
+        if (!bouton) {
+            // Crée aussi le style du bouton si la modale n'a pas encore été ouverte
+            if (!document.getElementById('admin-login-overlay')) ouvrirModaleAdmin();
+            document.getElementById('admin-login-overlay').style.display = 'none';
+
+            bouton = document.createElement('button');
+            bouton.type = 'button';
+            bouton.id = 'admin-logout-btn';
+            bouton.textContent = '🔒 Se déconnecter';
+            bouton.addEventListener('click', async () => {
+                try { await fetch(`${API_URL}/admin/logout`, { method: 'POST' }); } catch (err) { /* ignoré */ }
+                adminConnecte = false;
+                mettreAJourBoutonDeconnexion();
+                allerALaPage('inicio');
+            });
+            adminPage.insertBefore(bouton, adminPage.firstChild);
+        }
+        bouton.style.display = (adminConnecte && backendEnLigne) ? 'inline-block' : 'none';
+    }
+
+    // =========================
+    // COMPTES CLIENTS
+    // =========================
+    // Il faut un compte (et être connecté) pour finaliser une commande.
+    // Le mot de passe est vérifié par le serveur ; la session est un cookie sécurisé.
+
+    let clientConnecte = null;   // { id, nom, email, telephone } ou null
+
+    async function verifierSessionClient() {
+        try {
+            const res = await fetch(`${API_URL}/clients/moi`);
+            const data = await res.json();
+            clientConnecte = data.connecte ? data.client : null;
+        } catch (err) {
+            clientConnecte = null;
+        }
+        mettreAJourCompte();
+        return clientConnecte;
+    }
+
+    function mettreAJourCompte() {
+        const icone = document.getElementById('account-icon');
+        if (icone) {
+            icone.title = clientConnecte ? `Connecté : ${clientConnecte.nom}` : 'Se connecter';
+            icone.style.outline = clientConnecte ? '2px solid #4a8a56' : '';
+            icone.style.outlineOffset = '2px';
+            icone.style.borderRadius = '50%';
+        }
+
+        // Pré-remplit le formulaire de commande avec les infos du compte
+        const form = document.getElementById('checkout-form');
+        if (form && clientConnecte) {
+            [['nome', clientConnecte.nom], ['email', clientConnecte.email], ['telefone', clientConnecte.telephone]]
+                .forEach(([champ, valeur]) => {
+                    const el = form.elements[champ];
+                    if (el && 'value' in el && !el.value) el.value = valeur || '';
+                });
+        }
+
+        if (!clientConnecte) fermerMenuCompte();
+    }
+
+    function fermerMenuCompte() {
+        const menu = document.getElementById('compte-menu');
+        if (menu) menu.style.display = 'none';
+    }
+
+    function afficherMenuCompte() {
+        let menu = document.getElementById('compte-menu');
+
+        if (!menu) {
+            const style = document.createElement('style');
+            style.textContent = `
+                #compte-menu { position:fixed; top:84px; right:20px; z-index:9000; background:#fff; color:#222;
+                    border-radius:12px; box-shadow:0 8px 30px rgba(0,0,0,.25); padding:16px; min-width:230px; display:none; }
+                #compte-menu strong { display:block; color:#285b35; }
+                #compte-menu span { display:block; font-size:.88rem; color:#555; margin:2px 0 12px; word-break:break-all; }
+                #compte-menu button { width:100%; padding:9px 12px; border-radius:8px; border:1px solid #285b35;
+                    background:#fff; color:#285b35; font:inherit; cursor:pointer; }
+            `;
+            document.head.appendChild(style);
+
+            menu = document.createElement('div');
+            menu.id = 'compte-menu';
+            menu.innerHTML = '<strong></strong><span></span><button type="button" id="compte-deconnexion">Se déconnecter</button>';
+            document.body.appendChild(menu);
+
+            document.getElementById('compte-deconnexion').addEventListener('click', async () => {
+                try { await fetch(`${API_URL}/clients/deconnexion`, { method: 'POST' }); } catch (err) { /* ignoré */ }
+                clientConnecte = null;
+                mettreAJourCompte();
+            });
+
+            // Ferme le menu quand on clique ailleurs
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('#compte-menu') && !e.target.closest('#account-icon')) fermerMenuCompte();
+            });
+        }
+
+        menu.querySelector('strong').textContent = clientConnecte.nom;
+        menu.querySelector('span').textContent = clientConnecte.email;
+        menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+    }
+
+    // Lit les champs d'un formulaire de la fenêtre de connexion d'après leur type
+    // (ne dépend donc pas des noms de champs de index.html)
+    function lireChampsCompte(form) {
+        const texte = Array.from(form.querySelectorAll('input[type="text"]'));
+        const tel = form.querySelector('input[type="tel"]');
+        return {
+            email: (form.querySelector('input[type="email"]')?.value || '').trim(),
+            motsDePasse: Array.from(form.querySelectorAll('input[type="password"]')).map(i => i.value),
+            nom: (texte[0]?.value || '').trim(),
+            telephone: ((tel || texte[1])?.value || '').trim()
+        };
+    }
+
     // Revérifie à chaque entrée dans le panneau d'administration
     // (au cas où le serveur a été démarré après l'ouverture de la page)
-    window.recheckBackend = checkBackend;
- 
- 
+    window.recheckBackend = verifierBackend;
+
+
     // =========================
     // NAVIGATION ENTRE LES PAGES (MENU)
     // =========================
- 
-    const navLinks = document.querySelectorAll('.menu a[data-target]');
+
+    const liensMenu = document.querySelectorAll('.menu a[data-target]');
     const pages = document.querySelectorAll('.page');
- 
-    function goToPage(targetId) {
+
+    function allerALaPage(idCible) {
+        // Le panneau d'administration exige une connexion (quand le serveur est connecté)
+        if (idCible === 'admin' && backendEnLigne && !adminConnecte) {
+            verifierSessionAdmin().then(ok => {
+                if (ok) allerALaPage('admin');
+                else ouvrirModaleAdmin();
+            });
+            return;
+        }
+
         // Masque toutes les pages, affiche seulement celle demandée
         pages.forEach(page => {
-            page.classList.toggle('active', page.id === targetId);
+            page.classList.toggle('active', page.id === idCible);
         });
- 
+
         // Met à jour le lien actif du menu
-        navLinks.forEach(link => {
-            link.classList.toggle('active', link.dataset.target === targetId);
+        liensMenu.forEach(lien => {
+            lien.classList.toggle('active', lien.dataset.target === idCible);
         });
- 
+
         // En entrant dans l'admin : revérifie le serveur puis charge les données
-        if (targetId === 'admin' && typeof renderAdminAll === 'function') {
-            checkBackend().then(() => renderAdminAll());
+        if (idCible === 'admin' && typeof afficherToutAdmin === 'function') {
+            verifierBackend().then(() => afficherToutAdmin());
         }
- 
+
         // Retour en haut de page
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
- 
-    navLinks.forEach(link => {
-        link.addEventListener('click', (e) => {
+
+    liensMenu.forEach(lien => {
+        lien.addEventListener('click', (e) => {
             e.preventDefault();
-            goToPage(link.dataset.target);
-            closeMobileMenu();
+            allerALaPage(lien.dataset.target);
+            fermerMenuMobile();
         });
     });
- 
+
     // Bouton « Découvrir les produits » de l'accueil -> Catalogue
-    const ctaButton = document.querySelector('.cta-btn[data-target]');
-    if (ctaButton) {
-        ctaButton.addEventListener('click', () => {
-            goToPage(ctaButton.dataset.target);
+    const boutonCta = document.querySelector('.cta-btn[data-target]');
+    if (boutonCta) {
+        boutonCta.addEventListener('click', () => {
+            allerALaPage(boutonCta.dataset.target);
         });
     }
- 
- 
+
+
     // =========================
     // MENU HAMBURGER (mobile)
     // =========================
- 
-    const hamburgerBtn = document.getElementById('hamburger-btn');
-    const mainMenu = document.getElementById('main-menu');
-    const menuOverlay = document.getElementById('menu-overlay');
- 
-    function openMobileMenu() {
-        mainMenu.classList.add('mobile-open');
-        menuOverlay.classList.add('mobile-open');
+
+    const boutonHamburger = document.getElementById('hamburger-btn');
+    const menuPrincipal = document.getElementById('main-menu');
+    const superpositionMenu = document.getElementById('menu-overlay');
+
+    function ouvrirMenuMobile() {
+        menuPrincipal.classList.add('mobile-open');
+        superpositionMenu.classList.add('mobile-open');
     }
- 
-    function closeMobileMenu() {
-        mainMenu.classList.remove('mobile-open');
-        menuOverlay.classList.remove('mobile-open');
+
+    function fermerMenuMobile() {
+        menuPrincipal.classList.remove('mobile-open');
+        superpositionMenu.classList.remove('mobile-open');
     }
- 
-    if (hamburgerBtn) {
-        hamburgerBtn.addEventListener('click', () => {
-            mainMenu.classList.contains('mobile-open') ? closeMobileMenu() : openMobileMenu();
+
+    if (boutonHamburger) {
+        boutonHamburger.addEventListener('click', () => {
+            menuPrincipal.classList.contains('mobile-open') ? fermerMenuMobile() : ouvrirMenuMobile();
         });
     }
- 
-    if (menuOverlay) {
-        menuOverlay.addEventListener('click', closeMobileMenu);
+
+    if (superpositionMenu) {
+        superpositionMenu.addEventListener('click', fermerMenuMobile);
     }
- 
- 
+
+
     // =========================
     // TIROIR DES FILTRES (mobile)
     // =========================
- 
-    const filtersToggleBtn = document.getElementById('filters-toggle-btn');
-    const filtersCloseBtn = document.getElementById('filters-close-btn');
-    const filtersPanel = document.getElementById('filters-panel');
-    const filtersOverlay = document.getElementById('filters-overlay');
- 
-    function openFiltersDrawer() {
-        filtersPanel.classList.add('drawer-open');
-        filtersOverlay.classList.add('drawer-open');
+
+    const boutonOuvrirFiltres = document.getElementById('filters-toggle-btn');
+    const boutonFermerFiltres = document.getElementById('filters-close-btn');
+    const panneauFiltres = document.getElementById('filters-panel');
+    const superpositionFiltres = document.getElementById('filters-overlay');
+
+    function ouvrirTiroirFiltres() {
+        panneauFiltres.classList.add('drawer-open');
+        superpositionFiltres.classList.add('drawer-open');
     }
- 
-    function closeFiltersDrawer() {
-        filtersPanel.classList.remove('drawer-open');
-        filtersOverlay.classList.remove('drawer-open');
+
+    function fermerTiroirFiltres() {
+        panneauFiltres.classList.remove('drawer-open');
+        superpositionFiltres.classList.remove('drawer-open');
     }
- 
-    if (filtersToggleBtn) filtersToggleBtn.addEventListener('click', openFiltersDrawer);
-    if (filtersCloseBtn) filtersCloseBtn.addEventListener('click', closeFiltersDrawer);
-    if (filtersOverlay) filtersOverlay.addEventListener('click', closeFiltersDrawer);
- 
- 
+
+    if (boutonOuvrirFiltres) boutonOuvrirFiltres.addEventListener('click', ouvrirTiroirFiltres);
+    if (boutonFermerFiltres) boutonFermerFiltres.addEventListener('click', fermerTiroirFiltres);
+    if (superpositionFiltres) superpositionFiltres.addEventListener('click', fermerTiroirFiltres);
+
+
     // =========================
     // PANIER
     // =========================
- 
-    const cartCountEl = document.querySelector('.cart b');
-    const cartIcon = document.querySelector('.cart[data-target]');
- 
+
+    const compteurPanierEl = document.querySelector('.cart b');
+    const iconePanier = document.querySelector('.cart[data-target]');
+
     // État réel du panier : liste d'articles avec quantité
-    let cartItems = [];
- 
-    function updateCartCount() {
-        const total = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-        cartCountEl.textContent = total;
+    // Chaque article : { nom, prix, unite, agriculteur, region, image, quantite }
+    let articlesPanier = [];
+
+    function mettreAJourCompteurPanier() {
+        const total = articlesPanier.reduce((somme, article) => somme + article.quantite, 0);
+        compteurPanierEl.textContent = total;
     }
- 
-    function addToCart(productEl, qty = 1) {
-        const name = productEl.querySelector('h3').textContent.trim();
-        const price = parseFloat(productEl.dataset.preco) || 0;
-        const unidade = productEl.dataset.unidade || 'un';
-        const agricultor = productEl.dataset.agricultor || '';
-        const regiao = productEl.dataset.regiao || '';
-        const image = productEl.querySelector('img')?.getAttribute('src') || '';
- 
-        const existing = cartItems.find(item => item.name === name);
- 
-        if (existing) {
-            existing.quantity += qty;
+
+    function ajouterAuPanier(produitEl, qte = 1) {
+        const nom = produitEl.querySelector('h3').textContent.trim();
+        const prix = parseFloat(produitEl.dataset.preco) || 0;
+        const unite = produitEl.dataset.unidade || 'un';
+        const agriculteur = produitEl.dataset.agricultor || '';
+        const region = produitEl.dataset.regiao || '';
+        const image = produitEl.querySelector('img')?.getAttribute('src') || '';
+
+        const existant = articlesPanier.find(article => article.nom === nom);
+
+        if (existant) {
+            existant.quantite += qte;
         } else {
-            cartItems.push({ name, price, unidade, agricultor, regiao, image, quantity: qty });
+            articlesPanier.push({ nom, prix, unite, agriculteur, region, image, quantite: qte });
         }
- 
-        updateCartCount();
-        renderCart();
+
+        mettreAJourCompteurPanier();
+        afficherPanier();
     }
- 
-    function renderCart() {
+
+    function afficherPanier() {
         const tbody = document.getElementById('carrinho-itens');
         const table = document.getElementById('carrinho-table');
-        const emptyEl = document.getElementById('carrinho-vazio');
+        const videEl = document.getElementById('carrinho-vazio');
         if (!tbody) return; // la page du panier n'est pas encore dans le DOM
- 
+
         tbody.innerHTML = '';
- 
-        if (cartItems.length === 0) {
+
+        if (articlesPanier.length === 0) {
             table.style.display = 'none';
-            emptyEl.style.display = 'block';
+            videEl.style.display = 'block';
         } else {
             table.style.display = '';
-            emptyEl.style.display = 'none';
+            videEl.style.display = 'none';
         }
- 
-        let subtotal = 0;
- 
-        cartItems.forEach(item => {
-            const itemSubtotal = item.price * item.quantity;
-            subtotal += itemSubtotal;
- 
-            const farmer = farmersData[item.agricultor];
-            const quinta = farmer ? farmer.quinta : item.agricultor;
-            const localizacao = farmer ? farmer.localizacao : item.regiao;
- 
+
+        let sousTotal = 0;
+
+        articlesPanier.forEach(article => {
+            const sousTotalArticle = article.prix * article.quantite;
+            sousTotal += sousTotalArticle;
+
+            const fermier = donneesAgriculteurs[article.agriculteur];
+            const ferme = fermier ? fermier.ferme : article.agriculteur;
+            const localisation = fermier ? fermier.localisation : article.region;
+
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td>
                     <div class="cart-item-produto">
-                        <img src="${item.image}" alt="${item.name}">
+                        <img src="${article.image}" alt="${article.nom}">
                         <div>
-                            <span class="nome">${item.name}</span>
-                            <span class="qtd-label">${item.quantity} ${item.unidade}</span>
+                            <span class="nome">${article.nom}</span>
+                            <span class="qtd-label">${article.quantite} ${article.unite}</span>
                         </div>
                     </div>
                 </td>
                 <td>
                     <div class="cart-item-produtor">
-                        <span class="avatar">${farmer && farmer.foto ? `<img src="${farmer.foto}" alt="${quinta}">` : (farmer ? farmer.avatar : '👤')}</span>
+                        <span class="avatar">${fermier && fermier.photo ? `<img src="${fermier.photo}" alt="${ferme}">` : (fermier ? fermier.avatar : '👤')}</span>
                         <div>
-                            <span>${quinta}</span>
-                            <span class="local">${localizacao}</span>
+                            <span>${ferme}</span>
+                            <span class="local">${localisation}</span>
                         </div>
                     </div>
                 </td>
                 <td>
                     <div class="qty-control">
-                        <button type="button" class="qty-minus" data-name="${item.name}">−</button>
-                        <span>${item.quantity}</span>
-                        <button type="button" class="qty-plus" data-name="${item.name}">+</button>
+                        <button type="button" class="qty-minus" data-nom="${article.nom}">−</button>
+                        <span>${article.quantite}</span>
+                        <button type="button" class="qty-plus" data-nom="${article.nom}">+</button>
                     </div>
                 </td>
-                <td>${formatPrix(item.price)}</td>
-                <td class="cart-item-subtotal">${formatPrix(itemSubtotal)}</td>
-                <td><button type="button" class="cart-remove" data-name="${item.name}" title="Supprimer">🗑</button></td>
+                <td>${formaterPrix(article.prix)}</td>
+                <td class="cart-item-subtotal">${formaterPrix(sousTotalArticle)}</td>
+                <td><button type="button" class="cart-remove" data-nom="${article.nom}" title="Supprimer">🗑</button></td>
             `;
             tbody.appendChild(tr);
         });
- 
-        document.getElementById('carrinho-subtotal').textContent = formatPrix(subtotal);
-        document.getElementById('carrinho-total').textContent = formatPrix(subtotal);
+
+        document.getElementById('carrinho-subtotal').textContent = formaterPrix(sousTotal);
+        document.getElementById('carrinho-total').textContent = formaterPrix(sousTotal);
     }
- 
-    if (cartIcon) {
-        cartIcon.addEventListener('click', () => {
-            goToPage(cartIcon.dataset.target);
+
+    if (iconePanier) {
+        iconePanier.addEventListener('click', () => {
+            allerALaPage(iconePanier.dataset.target);
         });
     }
- 
-    const adminQuickIcon = document.querySelector('.admin-quick-icon[data-target]');
-    if (adminQuickIcon) {
-        adminQuickIcon.addEventListener('click', () => {
-            goToPage(adminQuickIcon.dataset.target);
+
+    const iconeAdminRapide = document.querySelector('.admin-quick-icon[data-target]');
+    if (iconeAdminRapide) {
+        iconeAdminRapide.addEventListener('click', () => {
+            allerALaPage(iconeAdminRapide.dataset.target);
         });
     }
- 
- 
+
+
     // =========================
     // MODALE : SE CONNECTER / CRÉER UN COMPTE
     // =========================
- 
-    const loginModal = document.getElementById('login-modal');
-    const accountIcon = document.getElementById('account-icon');
-    const loginModalClose = document.getElementById('login-modal-close');
-    const modalTabs = document.querySelectorAll('.modal-tab[data-tab]');
-    const modalPanels = document.querySelectorAll('.modal-panel[data-panel]');
- 
-    function openLoginModal() {
-        loginModal.classList.add('active');
+
+    const modaleConnexion = document.getElementById('login-modal');
+    const iconeCompte = document.getElementById('account-icon');
+    const boutonFermerModaleConnexion = document.getElementById('login-modal-close');
+    const ongletsModale = document.querySelectorAll('.modal-tab[data-tab]');
+    const panneauxModale = document.querySelectorAll('.modal-panel[data-panel]');
+
+    function ouvrirModaleConnexion() {
+        modaleConnexion.classList.add('active');
     }
- 
-    function closeLoginModal() {
-        loginModal.classList.remove('active');
+
+    function fermerModaleConnexion() {
+        modaleConnexion.classList.remove('active');
     }
- 
-    if (accountIcon) {
-        accountIcon.addEventListener('click', openLoginModal);
-    }
- 
-    if (loginModalClose) {
-        loginModalClose.addEventListener('click', closeLoginModal);
-    }
- 
-    if (loginModal) {
-        // Ferme en cliquant en dehors de la boîte (sur le fond assombri)
-        loginModal.addEventListener('click', (e) => {
-            if (e.target === loginModal) closeLoginModal();
+
+    if (iconeCompte) {
+        iconeCompte.addEventListener('click', () => {
+            if (clientConnecte) afficherMenuCompte();
+            else ouvrirModaleConnexion();
         });
     }
- 
-    modalTabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-            modalTabs.forEach(t => t.classList.toggle('active', t === tab));
-            modalPanels.forEach(p => p.classList.toggle('active', p.dataset.panel === tab.dataset.tab));
+
+    if (boutonFermerModaleConnexion) {
+        boutonFermerModaleConnexion.addEventListener('click', fermerModaleConnexion);
+    }
+
+    if (modaleConnexion) {
+        // Ferme en cliquant en dehors de la boîte (sur le fond assombri)
+        modaleConnexion.addEventListener('click', (e) => {
+            if (e.target === modaleConnexion) fermerModaleConnexion();
+        });
+    }
+
+    ongletsModale.forEach(onglet => {
+        onglet.addEventListener('click', () => {
+            ongletsModale.forEach(t => t.classList.toggle('active', t === onglet));
+            panneauxModale.forEach(p => p.classList.toggle('active', p.dataset.panel === onglet.dataset.tab));
         });
     });
- 
-    const loginForm = document.getElementById('login-form');
-    if (loginForm) {
-        loginForm.addEventListener('submit', (e) => {
+
+    const formulaireConnexion = document.getElementById('login-form');
+    if (formulaireConnexion) {
+        formulaireConnexion.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const feedback = document.getElementById('login-feedback');
-            feedback.textContent = '✔ Connexion réussie !';
-            setTimeout(() => {
-                feedback.textContent = '';
-                closeLoginModal();
-                loginForm.reset();
-            }, 1200);
+            const retour = document.getElementById('login-feedback');
+            const { email, motsDePasse } = lireChampsCompte(formulaireConnexion);
+
+            if (!email || !motsDePasse[0]) {
+                retour.textContent = 'Entrez votre e-mail et votre mot de passe.';
+                return;
+            }
+
+            await verifierBackend();
+            if (!backendEnLigne) {
+                retour.textContent = '❌ Serveur hors ligne : connexion impossible pour le moment.';
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_URL}/clients/connexion`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, mot_de_passe: motsDePasse[0] })
+                });
+                const data = await res.json().catch(() => ({}));
+
+                if (!res.ok) {
+                    retour.textContent = '❌ ' + (data.erreur || 'Connexion impossible.');
+                    return;
+                }
+
+                clientConnecte = data.client;
+                mettreAJourCompte();
+                retour.textContent = `✔ Bienvenue ${data.client.nom} !`;
+                setTimeout(() => {
+                    retour.textContent = '';
+                    fermerModaleConnexion();
+                    formulaireConnexion.reset();
+                }, 1000);
+            } catch (err) {
+                retour.textContent = '❌ Serveur injoignable. Ouvrez le site depuis http://localhost:3000.';
+            }
         });
     }
- 
-    const signupForm = document.getElementById('signup-form');
-    if (signupForm) {
-        signupForm.addEventListener('submit', (e) => {
+
+    const formulaireInscription = document.getElementById('signup-form');
+    if (formulaireInscription) {
+        formulaireInscription.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const feedback = document.getElementById('signup-feedback');
-            feedback.textContent = '✔ Compte créé avec succès ! Vous pouvez maintenant vous connecter.';
-            setTimeout(() => {
-                feedback.textContent = '';
-                closeLoginModal();
-                signupForm.reset();
-            }, 1500);
+            const retour = document.getElementById('signup-feedback');
+            const { email, motsDePasse, nom, telephone } = lireChampsCompte(formulaireInscription);
+
+            if (!nom || !email || !motsDePasse[0]) {
+                retour.textContent = 'Remplissez votre nom, votre e-mail et un mot de passe.';
+                return;
+            }
+            if (motsDePasse[0].length < 8) {
+                retour.textContent = '❌ Le mot de passe doit contenir au moins 8 caractères.';
+                return;
+            }
+            if (motsDePasse.length > 1 && motsDePasse[0] !== motsDePasse[1]) {
+                retour.textContent = '❌ Les deux mots de passe ne correspondent pas.';
+                return;
+            }
+
+            await verifierBackend();
+            if (!backendEnLigne) {
+                retour.textContent = '❌ Serveur hors ligne : création de compte impossible pour le moment.';
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_URL}/clients/inscription`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nom, email, telephone, mot_de_passe: motsDePasse[0] })
+                });
+                const data = await res.json().catch(() => ({}));
+
+                if (!res.ok) {
+                    retour.textContent = '❌ ' + (data.erreur || 'Création du compte impossible.');
+                    return;
+                }
+
+                clientConnecte = data.client;
+                mettreAJourCompte();
+                retour.textContent = '✔ Compte créé avec succès ! Vous êtes connecté.';
+                setTimeout(() => {
+                    retour.textContent = '';
+                    fermerModaleConnexion();
+                    formulaireInscription.reset();
+                }, 1200);
+            } catch (err) {
+                retour.textContent = '❌ Serveur injoignable. Ouvrez le site depuis http://localhost:3000.';
+            }
         });
     }
- 
+
     // Délégation d'événements : fonctionne aussi pour les produits clonés
     // dynamiquement (ex. : grille de produits du profil d'un agriculteur)
     document.addEventListener('click', (e) => {
         // Liens du pied de page (Accueil, Catalogue, À propos, Contact, Partenaires...)
-        const footerNavLink = e.target.closest('.footer a[data-target]');
-        if (footerNavLink) {
+        const lienPiedDePage = e.target.closest('.footer a[data-target]');
+        if (lienPiedDePage) {
             e.preventDefault();
-            goToPage(footerNavLink.dataset.target);
+            allerALaPage(lienPiedDePage.dataset.target);
             return;
         }
- 
-        const favBtn = e.target.closest('.favorite');
-        if (favBtn) {
-            favBtn.classList.toggle('active');
-            favBtn.textContent = favBtn.classList.contains('active') ? '♥' : '♡';
+
+        const boutonFavori = e.target.closest('.favorite');
+        if (boutonFavori) {
+            boutonFavori.classList.toggle('active');
+            boutonFavori.textContent = boutonFavori.classList.contains('active') ? '♥' : '♡';
             return;
         }
- 
+
         // Clic sur un agriculteur (carte produit, accueil, bannière du détail...)
-        const farmerLink = e.target.closest('.farmer-link');
-        if (farmerLink) {
-            const name = farmerLink.dataset.agricultor;
-            if (name) showFarmerProfile(name);
+        const lienAgriculteur = e.target.closest('.farmer-link');
+        if (lienAgriculteur) {
+            const nom = lienAgriculteur.dataset.agricultor;
+            if (nom) afficherProfilAgriculteur(nom);
             return;
         }
- 
+
         // Clic sur l'image ou le nom d'un produit -> page de détail
-        const productOpener = e.target.closest('.product-image, .product-info h3');
-        if (productOpener) {
-            const productEl = productOpener.closest('.product');
-            if (productEl) {
-                showProductDetail(productEl);
+        const ouvreurProduit = e.target.closest('.product-image, .product-info h3');
+        if (ouvreurProduit) {
+            const produitEl = ouvreurProduit.closest('.product');
+            if (produitEl) {
+                afficherDetailProduit(produitEl);
                 return;
             }
         }
- 
+
         // Bouton « Ajouter au panier » de la page de détail
-        const detalheAddBtn = e.target.closest('#detalhe-add-btn');
-        if (detalheAddBtn) {
-            if (currentDetailProduct) {
-                addToCart(currentDetailProduct, detalheQtd);
+        const boutonAjoutDetail = e.target.closest('#detalhe-add-btn');
+        if (boutonAjoutDetail) {
+            if (produitDetailActuel) {
+                ajouterAuPanier(produitDetailActuel, quantiteDetail);
             }
- 
-            const originalText = detalheAddBtn.innerHTML;
-            detalheAddBtn.innerHTML = '✔ Ajouté au panier';
-            detalheAddBtn.disabled = true;
- 
+
+            const texteOriginal = boutonAjoutDetail.innerHTML;
+            boutonAjoutDetail.innerHTML = '✔ Ajouté au panier';
+            boutonAjoutDetail.disabled = true;
+
             setTimeout(() => {
-                detalheAddBtn.innerHTML = originalText;
-                detalheAddBtn.disabled = false;
+                boutonAjoutDetail.innerHTML = texteOriginal;
+                boutonAjoutDetail.disabled = false;
             }, 1000);
             return;
         }
- 
+
         // Sélecteur de quantité de la page de détail
-        const dQtyPlus = e.target.closest('.detail-qty-plus');
-        if (dQtyPlus) {
-            detalheQtd++;
-            document.getElementById('detalhe-quantidade').textContent = detalheQtd;
+        const detailQtePlus = e.target.closest('.detail-qty-plus');
+        if (detailQtePlus) {
+            quantiteDetail++;
+            document.getElementById('detalhe-quantidade').textContent = quantiteDetail;
             return;
         }
- 
-        const dQtyMinus = e.target.closest('.detail-qty-minus');
-        if (dQtyMinus) {
-            if (detalheQtd > 1) detalheQtd--;
-            document.getElementById('detalhe-quantidade').textContent = detalheQtd;
+
+        const detailQteMoins = e.target.closest('.detail-qty-minus');
+        if (detailQteMoins) {
+            if (quantiteDetail > 1) quantiteDetail--;
+            document.getElementById('detalhe-quantidade').textContent = quantiteDetail;
             return;
         }
- 
-        const addBtn = e.target.closest('.add');
-        if (addBtn) {
-            const productEl = addBtn.closest('.product');
-            if (productEl) addToCart(productEl);
- 
-            const originalText = addBtn.innerHTML;
-            addBtn.innerHTML = '✔ Ajouté';
-            addBtn.disabled = true;
- 
+
+        const boutonAjout = e.target.closest('.add');
+        if (boutonAjout) {
+            const produitEl = boutonAjout.closest('.product');
+            if (produitEl) ajouterAuPanier(produitEl);
+
+            const texteOriginal = boutonAjout.innerHTML;
+            boutonAjout.innerHTML = '✔ Ajouté';
+            boutonAjout.disabled = true;
+
             setTimeout(() => {
-                addBtn.innerHTML = originalText;
-                addBtn.disabled = false;
+                boutonAjout.innerHTML = texteOriginal;
+                boutonAjout.disabled = false;
             }, 1000);
             return;
         }
- 
-        const plusBtn = e.target.closest('.qty-plus');
-        if (plusBtn) {
-            const item = cartItems.find(i => i.name === plusBtn.dataset.name);
-            if (item) item.quantity++;
-            updateCartCount();
-            renderCart();
+
+        const boutonPlus = e.target.closest('.qty-plus');
+        if (boutonPlus) {
+            const article = articlesPanier.find(i => i.nom === boutonPlus.dataset.nom);
+            if (article) article.quantite++;
+            mettreAJourCompteurPanier();
+            afficherPanier();
             return;
         }
- 
-        const minusBtn = e.target.closest('.qty-minus');
-        if (minusBtn) {
-            const item = cartItems.find(i => i.name === minusBtn.dataset.name);
-            if (item) {
-                item.quantity--;
-                if (item.quantity <= 0) {
-                    cartItems = cartItems.filter(i => i.name !== minusBtn.dataset.name);
+
+        const boutonMoins = e.target.closest('.qty-minus');
+        if (boutonMoins) {
+            const article = articlesPanier.find(i => i.nom === boutonMoins.dataset.nom);
+            if (article) {
+                article.quantite--;
+                if (article.quantite <= 0) {
+                    articlesPanier = articlesPanier.filter(i => i.nom !== boutonMoins.dataset.nom);
                 }
             }
-            updateCartCount();
-            renderCart();
+            mettreAJourCompteurPanier();
+            afficherPanier();
             return;
         }
- 
-        const removeBtn = e.target.closest('.cart-remove');
-        if (removeBtn) {
-            cartItems = cartItems.filter(i => i.name !== removeBtn.dataset.name);
-            updateCartCount();
-            renderCart();
+
+        const boutonSupprimer = e.target.closest('.cart-remove');
+        if (boutonSupprimer) {
+            articlesPanier = articlesPanier.filter(i => i.nom !== boutonSupprimer.dataset.nom);
+            mettreAJourCompteurPanier();
+            afficherPanier();
             return;
         }
- 
-        const linkBtn = e.target.closest('.link-btn[data-target]');
-        if (linkBtn) {
-            goToPage(linkBtn.dataset.target);
+
+        const boutonLien = e.target.closest('.link-btn[data-target]');
+        if (boutonLien) {
+            allerALaPage(boutonLien.dataset.target);
         }
     });
- 
- 
+
+
     // =========================
     // FILTRES, RECHERCHE ET TRI (CATALOGUE)
     // =========================
- 
-    const productsGrid = document.querySelector('.products');
-    let products = document.querySelectorAll('.product');
-    const categoriaCheckboxes = document.querySelectorAll('.filter-categoria');
-    const regiaoCheckboxes = document.querySelectorAll('.filter-regiao');
-    const agricultorSelect = document.querySelector('.filter-agricultor');
-    const searchInput = document.querySelector('.search-input');
-    const sortSelect = document.querySelector('.sort-select');
-    const clearButton = document.getElementById('clear-filters-btn');
-    const resultCountEl = document.querySelector('.title span');
-    let noResultsEl = document.querySelector('.no-results');
- 
-    function applyFilters() {
-        const categoriasSelecionadas = Array.from(categoriaCheckboxes)
+
+    const grilleProduits = document.querySelector('.products');
+    let produits = document.querySelectorAll('.product');
+    const casesCategorie = document.querySelectorAll('.filter-categoria');
+    const casesRegion = document.querySelectorAll('.filter-regiao');
+    const selectAgriculteur = document.querySelector('.filter-agricultor');
+    const champRecherche = document.querySelector('.search-input');
+    const selectTri = document.querySelector('.sort-select');
+    const boutonEffacer = document.getElementById('clear-filters-btn');
+    const compteurResultatsEl = document.querySelector('.title span');
+    let aucunResultatEl = document.querySelector('.no-results');
+
+    function appliquerFiltres() {
+        const categoriesSelectionnees = Array.from(casesCategorie)
             .filter(cb => cb.checked)
             .map(cb => cb.value);
- 
-        const regioesSelecionadas = Array.from(regiaoCheckboxes)
+
+        const regionsSelectionnees = Array.from(casesRegion)
             .filter(cb => cb.checked)
             .map(cb => cb.value);
- 
-        const agricultorSelecionado = agricultorSelect ? agricultorSelect.value : '';
-        const termo = searchInput ? searchInput.value.trim().toLowerCase() : '';
- 
-        let visibleCount = 0;
- 
-        products.forEach(product => {
-            const categoria = product.dataset.categoria;
-            const regiao = product.dataset.regiao;
-            const agricultor = product.dataset.agricultor;
-            const nomeProduto = product.querySelector('h3').textContent.toLowerCase();
- 
-            const matchCategoria = categoriasSelecionadas.length === 0 || categoriasSelecionadas.includes(categoria);
-            const matchRegiao = regioesSelecionadas.length === 0 || regioesSelecionadas.includes(regiao);
-            const matchAgricultor = !agricultorSelecionado || agricultor === agricultorSelecionado;
-            const matchTermo = !termo || nomeProduto.includes(termo);
- 
-            if (matchCategoria && matchRegiao && matchAgricultor && matchTermo) {
-                product.style.display = '';
-                visibleCount++;
+
+        const agriculteurSelectionne = selectAgriculteur ? selectAgriculteur.value : '';
+        const terme = champRecherche ? champRecherche.value.trim().toLowerCase() : '';
+
+        let nombreVisibles = 0;
+
+        produits.forEach(produit => {
+            const categorie = produit.dataset.categoria;
+            const region = produit.dataset.regiao;
+            const agriculteur = produit.dataset.agricultor;
+            const nomProduit = produit.querySelector('h3').textContent.toLowerCase();
+
+            const correspondCategorie = categoriesSelectionnees.length === 0 || categoriesSelectionnees.includes(categorie);
+            const correspondRegion = regionsSelectionnees.length === 0 || regionsSelectionnees.includes(region);
+            const correspondAgriculteur = !agriculteurSelectionne || agriculteur === agriculteurSelectionne;
+            const correspondTerme = !terme || nomProduit.includes(terme);
+
+            if (correspondCategorie && correspondRegion && correspondAgriculteur && correspondTerme) {
+                produit.style.display = '';
+                nombreVisibles++;
             } else {
-                product.style.display = 'none';
+                produit.style.display = 'none';
             }
         });
- 
-        if (resultCountEl) {
-            resultCountEl.textContent = `— ${visibleCount} ${plural(visibleCount, 'produit disponible', 'produits disponibles')}`;
+
+        if (compteurResultatsEl) {
+            compteurResultatsEl.textContent = `— ${nombreVisibles} ${pluriel(nombreVisibles, 'produit disponible', 'produits disponibles')}`;
         }
- 
-        if (noResultsEl) {
-            noResultsEl.style.display = visibleCount === 0 ? 'block' : 'none';
+
+        if (aucunResultatEl) {
+            aucunResultatEl.style.display = nombreVisibles === 0 ? 'block' : 'none';
         }
     }
- 
-    function applySort() {
-        if (!sortSelect || !productsGrid) return;
- 
-        const value = sortSelect.value;
-        const sorted = Array.from(products);
- 
-        if (value === 'preco-asc') {
-            sorted.sort((a, b) => parseFloat(a.dataset.preco) - parseFloat(b.dataset.preco));
-        } else if (value === 'preco-desc') {
-            sorted.sort((a, b) => parseFloat(b.dataset.preco) - parseFloat(a.dataset.preco));
+
+    function appliquerTri() {
+        if (!selectTri || !grilleProduits) return;
+
+        const valeur = selectTri.value;
+        const tries = Array.from(produits);
+
+        if (valeur === 'preco-asc') {
+            tries.sort((a, b) => parseFloat(a.dataset.preco) - parseFloat(b.dataset.preco));
+        } else if (valeur === 'preco-desc') {
+            tries.sort((a, b) => parseFloat(b.dataset.preco) - parseFloat(a.dataset.preco));
+        } else if (valeur === 'distance') {
+            const dist = el => el.dataset.distance !== undefined ? parseFloat(el.dataset.distance) : Infinity;
+            tries.sort((a, b) => dist(a) - dist(b));
         }
         // 'recentes' conserve l'ordre d'origine du HTML
- 
-        sorted.forEach(product => productsGrid.appendChild(product));
- 
-        if (noResultsEl) {
-            productsGrid.appendChild(noResultsEl);
+
+        tries.forEach(produit => grilleProduits.appendChild(produit));
+
+        if (aucunResultatEl) {
+            grilleProduits.appendChild(aucunResultatEl);
         }
     }
- 
-    categoriaCheckboxes.forEach(cb => cb.addEventListener('change', applyFilters));
-    regiaoCheckboxes.forEach(cb => cb.addEventListener('change', applyFilters));
- 
-    if (agricultorSelect) {
-        agricultorSelect.addEventListener('change', applyFilters);
+
+    casesCategorie.forEach(cb => cb.addEventListener('change', appliquerFiltres));
+    casesRegion.forEach(cb => cb.addEventListener('change', appliquerFiltres));
+
+    if (selectAgriculteur) {
+        selectAgriculteur.addEventListener('change', appliquerFiltres);
     }
- 
-    if (searchInput) {
-        searchInput.addEventListener('input', applyFilters);
+
+    if (champRecherche) {
+        champRecherche.addEventListener('input', appliquerFiltres);
     }
- 
-    if (sortSelect) {
-        sortSelect.addEventListener('change', applySort);
+
+    if (selectTri) {
+        selectTri.addEventListener('change', appliquerTri);
     }
- 
-    if (clearButton) {
-        clearButton.addEventListener('click', () => {
-            categoriaCheckboxes.forEach(cb => cb.checked = false);
-            regiaoCheckboxes.forEach(cb => cb.checked = false);
-            if (agricultorSelect) agricultorSelect.value = '';
-            if (searchInput) searchInput.value = '';
-            applyFilters();
+
+    if (boutonEffacer) {
+        boutonEffacer.addEventListener('click', () => {
+            casesCategorie.forEach(cb => cb.checked = false);
+            casesRegion.forEach(cb => cb.checked = false);
+            if (selectAgriculteur) selectAgriculteur.value = '';
+            if (champRecherche) champRecherche.value = '';
+            appliquerFiltres();
         });
     }
- 
- 
+
+
     // =========================
     // PROFIL DE L'AGRICULTEUR
     // =========================
- 
+
     // Informations éditoriales de chaque agriculteur (fixes ici).
     // Les produits sont lus automatiquement depuis les cartes du Catalogue,
     // ils restent donc toujours synchronisés.
-    const farmersData = {
+    const donneesAgriculteurs = {
         "Mamadou Diop": {
-            "banner": "images/Cebola.jpg",
-            "foto": "images/mamadou-diop.jpg",
-            "avatar": "👨🏿",
-            "quinta": "Ferme Diop et Fils",
-            "localizacao": "Niayes, Mboro",
-            "rating": 4.8,
-            "reviews": 128,
-            "bio": "Exploitation maraîchère familiale installée dans la zone des Niayes, entre Mboro et Kayar. Nous cultivons oignons, tomates, choux et carottes toute l'année, avec une irrigation raisonnée et un grand respect des sols.",
-            "certificacoes": [
-                "Production durable"
-            ],
-            "telefone": "+221 77 000 00 01",
-            "email": "mamadou.diop@agromercado.sn",
-            "morada": "Ferme Diop et Fils, Mboro, Thiès, Sénégal"
+            banniere: "images/Cebola.jpg",
+            photo: "images/mamadou-diop.jpg",
+            avatar: "👨🏿",
+            ferme: "Ferme Diop et Fils",
+            localisation: "Niayes, Mboro",
+            note: 4.8,
+            avis: 128,
+            bio: "Exploitation maraîchère familiale installée dans la zone des Niayes, entre Mboro et Kayar. Nous cultivons oignons, tomates, choux et carottes toute l'année, avec une irrigation raisonnée et un grand respect des sols.",
+            certifications: ["Production durable"],
+            telephone: "+221 77 000 00 01",
+            email: "mamadou.diop@agromercado.sn",
+            adresse: "Ferme Diop et Fils, Mboro, Thiès, Sénégal",
+            latitude: 15.1333,
+            longitude: -16.9
         },
         "Aïssatou Ba": {
-            "banner": "images/melon.jpg",
-            "foto": "images/aissatou-ba.jpg",
-            "avatar": "👩🏿",
-            "quinta": "Ferme du Delta",
-            "localizacao": "Vallée du fleuve, Richard-Toll",
-            "rating": 4.6,
-            "reviews": 94,
-            "bio": "Production de légumes et de melons dans la vallée du fleuve Sénégal, avec des récoltes régulières toute l'année grâce à l'irrigation du fleuve.",
-            "certificacoes": [],
-            "telefone": "+221 77 000 00 02",
-            "email": "aissatou.ba@agromercado.sn",
-            "morada": "Ferme du Delta, Richard-Toll, Saint-Louis, Sénégal"
+            banniere: "images/melon.jpg",
+            photo: "images/aissatou-ba.jpg",
+            avatar: "👩🏿",
+            ferme: "Ferme du Delta",
+            localisation: "Vallée du fleuve, Richard-Toll",
+            note: 4.6,
+            avis: 94,
+            bio: "Production de légumes et de melons dans la vallée du fleuve Sénégal, avec des récoltes régulières toute l'année grâce à l'irrigation du fleuve.",
+            certifications: [],
+            telephone: "+221 77 000 00 02",
+            email: "aissatou.ba@agromercado.sn",
+            adresse: "Ferme du Delta, Richard-Toll, Saint-Louis, Sénégal",
+            latitude: 16.4625,
+            longitude: -15.7014
         },
         "Ibrahima Ndiaye": {
-            "banner": "images/melancia.jpg",
-            "foto": "images/ibrahima-ndiaye.jpg",
-            "avatar": "👨🏿",
-            "quinta": "Ferme Ndiaye",
-            "localizacao": "Bassin arachidier, Kaolack",
-            "rating": 4.9,
-            "reviews": 156,
-            "bio": "Culture traditionnelle de gombo, de diakhatou, de manioc et de pastèque dans le bassin arachidier, avec des méthodes transmises de génération en génération et une production à petite échelle.",
-            "certificacoes": [
-                "Production durable"
-            ],
-            "telefone": "+221 77 000 00 03",
-            "email": "ibrahima.ndiaye@agromercado.sn",
-            "morada": "Ferme Ndiaye, Kaolack, Sénégal"
+            banniere: "images/melancia.jpg",
+            photo: "images/ibrahima-ndiaye.jpg",
+            avatar: "👨🏿",
+            ferme: "Ferme Ndiaye",
+            localisation: "Bassin arachidier, Kaolack",
+            note: 4.9,
+            avis: 156,
+            bio: "Culture traditionnelle de gombo, de diakhatou, de manioc et de pastèque dans le bassin arachidier, avec des méthodes transmises de génération en génération et une production à petite échelle.",
+            certifications: ["Production durable"],
+            telephone: "+221 77 000 00 03",
+            email: "ibrahima.ndiaye@agromercado.sn",
+            adresse: "Ferme Ndiaye, Kaolack, Sénégal",
+            latitude: 14.15,
+            longitude: -16.0833
         },
         "Mariama Sané": {
-            "banner": "images/mangue.jpg",
-            "foto": "images/mariama-sane.jpg",
-            "avatar": "👩🏿",
-            "quinta": "Verger de Bignona",
-            "localizacao": "Casamance, Bignona",
-            "rating": 4.7,
-            "reviews": 87,
-            "bio": "Vergers de manguiers, de bananiers, d'orangers et de papayers en Casamance. Les récoltes sont suivies de près pour garantir fraîcheur et douceur des fruits.",
-            "certificacoes": [
-                "Agriculture biologique (BIO)"
-            ],
-            "telefone": "+221 77 000 00 04",
-            "email": "mariama.sane@agromercado.sn",
-            "morada": "Verger de Bignona, Bignona, Ziguinchor, Sénégal"
+            banniere: "images/mangue.jpg",
+            photo: "images/mariama-sane.jpg",
+            avatar: "👩🏿",
+            ferme: "Verger de Bignona",
+            localisation: "Casamance, Bignona",
+            note: 4.7,
+            avis: 87,
+            bio: "Vergers de manguiers, de bananiers, d'orangers et de papayers en Casamance. Les récoltes sont suivies de près pour garantir fraîcheur et douceur des fruits.",
+            certifications: ["Agriculture biologique (BIO)"],
+            telephone: "+221 77 000 00 04",
+            email: "mariama.sane@agromercado.sn",
+            adresse: "Verger de Bignona, Bignona, Ziguinchor, Sénégal",
+            latitude: 12.81,
+            longitude: -16.23
         },
         "Moussa Camara": {
-            "banner": "images/citron.jpg",
-            "foto": "images/moussa-camara.jpg",
-            "avatar": "👨🏿",
-            "quinta": "Coopérative de Kédougou",
-            "localizacao": "Sénégal oriental, Tambacounda",
-            "rating": 4.8,
-            "reviews": 63,
-            "bio": "Coopérative de producteurs du Sénégal oriental : citrons, tamarins, goyaves et aubergines, cultivés selon des méthodes traditionnelles et en petites quantités.",
-            "certificacoes": [
-                "Agriculture biologique (BIO)"
-            ],
-            "telefone": "+221 77 000 00 05",
-            "email": "moussa.camara@agromercado.sn",
-            "morada": "Coopérative de Kédougou, Tambacounda, Sénégal"
+            banniere: "images/citron.jpg",
+            photo: "images/moussa-camara.jpg",
+            avatar: "👨🏿",
+            ferme: "Coopérative de Kédougou",
+            localisation: "Sénégal oriental, Tambacounda",
+            note: 4.8,
+            avis: 63,
+            bio: "Coopérative de producteurs du Sénégal oriental : citrons, tamarins, goyaves et aubergines, cultivés selon des méthodes traditionnelles et en petites quantités.",
+            certifications: ["Agriculture biologique (BIO)"],
+            telephone: "+221 77 000 00 05",
+            email: "moussa.camara@agromercado.sn",
+            adresse: "Coopérative de Kédougou, Tambacounda, Sénégal",
+            latitude: 13.77,
+            longitude: -13.67
         },
         "Fatou Faye": {
-            "banner": "images/noix-de-coco.jpg",
-            "foto": "images/fatou-faye.jpg",
-            "avatar": "👩🏿",
-            "quinta": "Ferme de Mbour",
-            "localizacao": "Petite Côte, Mbour",
-            "rating": 4.9,
-            "reviews": 102,
-            "bio": "Exploitation fruitière de la Petite Côte : noix de coco, ananas et corossol, récoltés à maturité et vendus tout frais sur les marchés de Mbour et de Dakar.",
-            "certificacoes": [],
-            "telefone": "+221 77 000 00 06",
-            "email": "fatou.faye@agromercado.sn",
-            "morada": "Ferme de Mbour, Mbour, Thiès, Sénégal"
+            banniere: "images/noix-de-coco.jpg",
+            photo: "images/fatou-faye.jpg",
+            avatar: "👩🏿",
+            ferme: "Ferme de Mbour",
+            localisation: "Petite Côte, Mbour",
+            note: 4.9,
+            avis: 102,
+            bio: "Exploitation fruitière de la Petite Côte : noix de coco, ananas et corossol, récoltés à maturité et vendus tout frais sur les marchés de Mbour et de Dakar.",
+            certifications: [],
+            telephone: "+221 77 000 00 06",
+            email: "fatou.faye@agromercado.sn",
+            adresse: "Ferme de Mbour, Mbour, Thiès, Sénégal",
+            latitude: 14.4198,
+            longitude: -16.965
         },
         "Abdoulaye Sarr": {
-            "banner": "images/piment.jpg",
-            "foto": "images/abdoulaye-sarr.jpg",
-            "avatar": "👨🏿",
-            "quinta": "Ferme des îles du Saloum",
-            "localizacao": "Sine-Saloum, Foundiougne",
-            "rating": 4.8,
-            "reviews": 71,
-            "bio": "Maraîchage sur les terres du delta du Saloum : piments et haricots verts cultivés avec soin, dans le respect de l'écosystème.",
-            "certificacoes": [
-                "Production durable"
-            ],
-            "telefone": "+221 77 000 00 07",
-            "email": "abdoulaye.sarr@agromercado.sn",
-            "morada": "Ferme des îles du Saloum, Foundiougne, Fatick, Sénégal"
+            banniere: "images/piment.jpg",
+            photo: "images/abdoulaye-sarr.jpg",
+            avatar: "👨🏿",
+            ferme: "Ferme des îles du Saloum",
+            localisation: "Sine-Saloum, Foundiougne",
+            note: 4.8,
+            avis: 71,
+            bio: "Maraîchage sur les terres du delta du Saloum : piments et haricots verts cultivés avec soin, dans le respect de l'écosystème.",
+            certifications: ["Production durable"],
+            telephone: "+221 77 000 00 07",
+            email: "abdoulaye.sarr@agromercado.sn",
+            adresse: "Ferme des îles du Saloum, Foundiougne, Fatick, Sénégal",
+            latitude: 14.1333,
+            longitude: -16.4667
         }
     };
- 
-    // Liste des agriculteurs venant du backend (si connecté)
-    let liveAgricultores = [];
- 
-    // Renvoie les données d'un agriculteur : le backend est prioritaire (plus récent),
-    // farmersData sert de valeur de secours.
-    function getFarmerData(name) {
-        const fromBackend = liveAgricultores.find(a => a.nome === name);
-        const fromStatic = farmersData[name];
- 
-        if (!fromBackend && !fromStatic) return null;
- 
-        return {
-            avatar: (fromStatic && fromStatic.avatar) || '👤',
-            foto: (fromBackend && fromBackend.foto) || (fromStatic && fromStatic.foto) || '',
-            banner: (fromBackend && fromBackend.banner) || (fromStatic && fromStatic.banner) || '',
-            quinta: (fromBackend && fromBackend.quinta) || (fromStatic && fromStatic.quinta) || '',
-            localizacao: (fromBackend && fromBackend.localizacao) || (fromStatic && fromStatic.localizacao) || '',
-            rating: (fromBackend && fromBackend.rating) || (fromStatic && fromStatic.rating) || 5,
-            reviews: (fromBackend && fromBackend.reviews) || (fromStatic && fromStatic.reviews) || 0,
-            bio: (fromBackend && fromBackend.bio) || (fromStatic && fromStatic.bio) || '',
-            certificacoes: fromBackend && fromBackend.certificacoes
-                ? fromBackend.certificacoes.split(',').map(c => c.trim()).filter(Boolean)
-                : (fromStatic ? fromStatic.certificacoes : []),
-            telefone: (fromBackend && fromBackend.telefone) || (fromStatic && fromStatic.telefone) || '',
-            email: (fromBackend && fromBackend.email) || (fromStatic && fromStatic.email) || '',
-            morada: (fromBackend && fromBackend.morada) || (fromStatic && fromStatic.morada) || ''
-        };
+
+    // =========================
+    // PRODUITS PRÈS DE MOI (localisation du client)
+    // =========================
+    // La position du client reste dans son navigateur : elle n'est envoyée à aucun serveur.
+
+    const VILLES = {
+        "Dakar": [14.6937, -17.4441],
+        "Thiès": [14.7910, -16.9359],
+        "Mbour": [14.4198, -16.9650],
+        "Touba": [14.8500, -15.8833],
+        "Kaolack": [14.1500, -16.0833],
+        "Saint-Louis": [16.0179, -16.4896],
+        "Ziguinchor": [12.5833, -16.2719],
+        "Tambacounda": [13.7700, -13.6700]
+    };
+
+    let positionClient = null;
+
+    // Distance à vol d'oiseau entre deux points (formule de Haversine), en km
+    function distanceKm(lat1, lon1, lat2, lon2) {
+        const rad = d => d * Math.PI / 180;
+        const dLat = rad(lat2 - lat1);
+        const dLon = rad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 +
+            Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+        return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
- 
-    function renderStars(rating) {
-        const fullStars = Math.round(rating);
-        return '★★★★★'.slice(0, fullStars) + '☆☆☆☆☆'.slice(0, 5 - fullStars);
+
+    function formaterDistance(km) {
+        return km < 1 ? 'à moins de 1 km' : `à ${Math.round(km)} km`;
     }
- 
-    function showFarmerProfile(name) {
-        const data = farmersData[name];
-        if (!data) return;
- 
+
+    function afficherDistances() {
+        if (!positionClient) return;
+
+        produits.forEach(produit => {
+            const f = donneesAgriculteurs[produit.dataset.agricultor];
+            let badge = produit.querySelector('.distance-badge');
+
+            if (!f || f.latitude === undefined) {
+                if (badge) badge.remove();
+                delete produit.dataset.distance;
+                return;
+            }
+
+            const km = distanceKm(positionClient.lat, positionClient.lon, f.latitude, f.longitude);
+            produit.dataset.distance = km.toFixed(1);
+
+            if (!badge) {
+                badge = document.createElement('span');
+                badge.className = 'distance-badge';
+                // Placé juste sous la ligne « agriculteur / zone », avant le bouton Ajouter
+                const ligneAgriculteur = produit.querySelector('.farmer');
+                const boutonAjout = produit.querySelector('.add');
+                if (ligneAgriculteur) ligneAgriculteur.after(badge);
+                else if (boutonAjout) boutonAjout.before(badge);
+                else (produit.querySelector('.product-info') || produit).appendChild(badge);
+            }
+            badge.textContent = `📍 ${formaterDistance(km)}`;
+        });
+    }
+
+    function definirPositionClient(lat, lon, libelle) {
+        positionClient = { lat, lon };
+        afficherDistances();
+
+        if (selectTri) {
+            if (!selectTri.querySelector('option[value="distance"]')) {
+                selectTri.insertAdjacentHTML('beforeend', '<option value="distance">Les plus proches de moi</option>');
+            }
+            selectTri.value = 'distance';
+            appliquerTri();
+        }
+
+        const statut = document.getElementById('localisation-statut');
+        if (statut) statut.textContent = `✔ Produits triés selon la distance depuis ${libelle}.`;
+    }
+
+    if (grilleProduits) {
+        const style = document.createElement('style');
+        style.textContent = `
+            .localisation-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0 0 16px; }
+            .localisation-bar button, .localisation-bar select {
+                padding:9px 14px; border-radius:8px; border:1px solid #4a8a56;
+                background:#fff; color:#285b35; font:inherit; cursor:pointer;
+            }
+            .localisation-bar button { background:#285b35; color:#fff; border-color:#285b35; }
+            .localisation-bar button:disabled { opacity:.6; cursor:wait; }
+            #localisation-statut { font-size:.9rem; color:#285b35; }
+            .distance-badge { display:block; margin:-4px 0 12px; font-size:.85rem; color:#285b35; font-weight:600; }
+        `;
+        document.head.appendChild(style);
+
+        const barre = document.createElement('div');
+        barre.className = 'localisation-bar';
+        barre.innerHTML = `
+            <button type="button" id="localisation-btn">📍 Utiliser ma position</button>
+            <select id="localisation-ville">
+                <option value="">Ou choisir ma ville…</option>
+                ${Object.keys(VILLES).map(v => `<option value="${v}">${v}</option>`).join('')}
+            </select>
+            <span id="localisation-statut"></span>
+        `;
+        grilleProduits.parentNode.insertBefore(barre, grilleProduits);
+
+        const boutonPosition = document.getElementById('localisation-btn');
+        const selectVille = document.getElementById('localisation-ville');
+        const statutPosition = document.getElementById('localisation-statut');
+
+        boutonPosition.addEventListener('click', () => {
+            if (!navigator.geolocation) {
+                statutPosition.textContent = 'La géolocalisation n’est pas disponible sur cet appareil. Choisissez votre ville.';
+                return;
+            }
+            boutonPosition.disabled = true;
+            statutPosition.textContent = 'Recherche de votre position…';
+
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    boutonPosition.disabled = false;
+                    selectVille.value = '';
+                    definirPositionClient(pos.coords.latitude, pos.coords.longitude, 'votre position');
+                },
+                () => {
+                    boutonPosition.disabled = false;
+                    statutPosition.textContent = 'Position refusée ou indisponible. Choisissez plutôt votre ville.';
+                },
+                { timeout: 10000, maximumAge: 300000 }
+            );
+        });
+
+        selectVille.addEventListener('change', () => {
+            const ville = selectVille.value;
+            if (ville && VILLES[ville]) {
+                definirPositionClient(VILLES[ville][0], VILLES[ville][1], ville);
+            }
+        });
+    }
+
+    function afficherEtoiles(note) {
+        const etoilesPleines = Math.round(note);
+        return '★★★★★'.slice(0, etoilesPleines) + '☆☆☆☆☆'.slice(0, 5 - etoilesPleines);
+    }
+
+    function afficherProfilAgriculteur(nom) {
+        const donnees = donneesAgriculteurs[nom];
+        if (!donnees) return;
+
         // Bannière : photo thématique sur un dégradé foncé (lisibilité du texte)
-        const bannerEl = document.querySelector('.farmer-banner');
-        if (bannerEl) {
-            bannerEl.style.backgroundImage = data.banner
-                ? `linear-gradient(120deg, rgba(40, 91, 53, 0.75), rgba(74, 138, 86, 0.75)), url('${data.banner}')`
+        const banniereEl = document.querySelector('.farmer-banner');
+        if (banniereEl) {
+            banniereEl.style.backgroundImage = donnees.banniere
+                ? `linear-gradient(120deg, rgba(40, 91, 53, 0.75), rgba(74, 138, 86, 0.75)), url('${donnees.banniere}')`
                 : '';
         }
- 
-        const perfilAvatarEl = document.getElementById('perfil-avatar');
-        perfilAvatarEl.innerHTML = data.foto
-            ? `<img src="${data.foto}" alt="${name}">`
-            : data.avatar;
-        document.getElementById('perfil-nome').textContent = name;
-        document.getElementById('perfil-localizacao').textContent = data.localizacao;
-        document.getElementById('perfil-rating').firstChild.textContent = renderStars(data.rating) + ' ';
-        document.getElementById('perfil-rating-text').textContent = `${data.rating.toFixed(1)} (${data.reviews} avis)`;
-        document.getElementById('perfil-bio').textContent = data.bio;
- 
-        document.getElementById('perfil-email').href = `mailto:${data.email}`;
-        document.getElementById('perfil-telefone').href = `tel:${data.telefone.replace(/\s/g, '')}`;
-        document.getElementById('perfil-whatsapp').href = `https://wa.me/${data.telefone.replace(/\D/g, '')}`;
- 
-        document.getElementById('perfil-contacto-tel').textContent = data.telefone;
-        document.getElementById('perfil-contacto-email').textContent = data.email;
-        document.getElementById('perfil-contacto-morada').textContent = data.morada;
- 
-        const certsContainer = document.getElementById('perfil-certs');
-        certsContainer.innerHTML = '';
-        data.certificacoes.forEach(cert => {
+
+        const avatarProfilEl = document.getElementById('perfil-avatar');
+        avatarProfilEl.innerHTML = donnees.photo
+            ? `<img src="${donnees.photo}" alt="${nom}">`
+            : donnees.avatar;
+        document.getElementById('perfil-nome').textContent = nom;
+        document.getElementById('perfil-localizacao').textContent = donnees.localisation;
+        document.getElementById('perfil-rating').firstChild.textContent = afficherEtoiles(donnees.note) + ' ';
+        document.getElementById('perfil-rating-text').textContent = `${donnees.note.toFixed(1)} (${donnees.avis} avis)`;
+        document.getElementById('perfil-bio').textContent = donnees.bio;
+
+        document.getElementById('perfil-email').href = `mailto:${donnees.email}`;
+        document.getElementById('perfil-telefone').href = `tel:${donnees.telephone.replace(/\s/g, '')}`;
+        document.getElementById('perfil-whatsapp').href = `https://wa.me/${donnees.telephone.replace(/\D/g, '')}`;
+
+        document.getElementById('perfil-contacto-tel').textContent = donnees.telephone;
+        document.getElementById('perfil-contacto-email').textContent = donnees.email;
+        document.getElementById('perfil-contacto-morada').textContent = donnees.adresse;
+
+        const conteneurCerts = document.getElementById('perfil-certs');
+        conteneurCerts.innerHTML = '';
+        donnees.certifications.forEach(cert => {
             const badge = document.createElement('span');
             badge.className = 'cert-badge';
             badge.textContent = cert;
-            certsContainer.appendChild(badge);
+            conteneurCerts.appendChild(badge);
         });
- 
+
         // Produits de cet agriculteur, lus directement dans le Catalogue
-        const productsContainer = document.getElementById('perfil-products');
-        productsContainer.innerHTML = '';
- 
-        const farmerProducts = Array.from(products).filter(p => p.dataset.agricultor === name);
- 
+        const conteneurProduits = document.getElementById('perfil-products');
+        conteneurProduits.innerHTML = '';
+
+        const produitsAgriculteur = Array.from(produits).filter(p => p.dataset.agricultor === nom);
+
         document.getElementById('perfil-produtos-count').textContent =
-            `— ${farmerProducts.length} ${plural(farmerProducts.length, 'produit disponible', 'produits disponibles')}`;
- 
-        farmerProducts.forEach(product => {
-            const clone = product.cloneNode(true);
+            `— ${produitsAgriculteur.length} ${pluriel(produitsAgriculteur.length, 'produit disponible', 'produits disponibles')}`;
+
+        produitsAgriculteur.forEach(produit => {
+            const clone = produit.cloneNode(true);
             clone.querySelector('.favorite')?.remove();
-            productsContainer.appendChild(clone);
+            conteneurProduits.appendChild(clone);
         });
- 
-        goToPage('perfil-agricultor');
+
+        allerALaPage('perfil-agricultor');
     }
- 
+
     // =========================
     // DÉTAIL DU PRODUIT
     // =========================
- 
-    let currentDetailProduct = null;
-    let detalheQtd = 1;
- 
-    function showProductDetail(productEl) {
-        currentDetailProduct = productEl;
-        detalheQtd = 1;
- 
-        const name = productEl.querySelector('h3').textContent.trim();
-        const image = productEl.querySelector('img')?.getAttribute('src') || '';
-        const price = parseFloat(productEl.dataset.preco) || 0;
-        const unidade = productEl.dataset.unidade || 'un';
-        const categoria = categoryLabel(productEl.dataset.categoria);
-        const regiao = productEl.dataset.regiao || '';
-        const agricultor = productEl.dataset.agricultor || '';
-        const stock = productEl.dataset.stock || '—';
-        const colheita = productEl.dataset.colheita || '—';
-        const certificacao = productEl.dataset.certificacao || '—';
-        const descricao = productEl.dataset.descricao || '';
- 
-        const farmer = farmersData[agricultor];
- 
+
+    let produitDetailActuel = null;
+    let quantiteDetail = 1;
+
+    function afficherDetailProduit(produitEl) {
+        produitDetailActuel = produitEl;
+        quantiteDetail = 1;
+
+        const nom = produitEl.querySelector('h3').textContent.trim();
+        const image = produitEl.querySelector('img')?.getAttribute('src') || '';
+        const prix = parseFloat(produitEl.dataset.preco) || 0;
+        const unite = produitEl.dataset.unidade || 'un';
+        const categorie = libelleCategorie(produitEl.dataset.categoria);
+        const region = produitEl.dataset.regiao || '';
+        const agriculteur = produitEl.dataset.agricultor || '';
+        const stock = produitEl.dataset.stock || '—';
+        const recolte = produitEl.dataset.colheita || '—';
+        const certification = produitEl.dataset.certificacao || '—';
+        const description = produitEl.dataset.descricao || '';
+
+        const fermier = donneesAgriculteurs[agriculteur];
+
         document.getElementById('detalhe-imagem').src = image;
-        document.getElementById('detalhe-imagem').alt = name;
-        document.getElementById('detalhe-categoria-badge').textContent = categoria;
-        document.getElementById('detalhe-nome').textContent = name;
-        document.getElementById('detalhe-descricao').textContent = descricao;
-        document.getElementById('detalhe-preco').textContent = formatPrix(price);
-        document.getElementById('detalhe-preco-unidade').textContent = `/ ${unidade}`;
-        document.getElementById('detalhe-stock').textContent = `✔ ${stock} ${unidade} disponibles en stock`;
- 
-        const detalheFarmerAvatarEl = document.getElementById('detalhe-farmer-avatar');
-        detalheFarmerAvatarEl.innerHTML = (farmer && farmer.foto)
-            ? `<img src="${farmer.foto}" alt="${agricultor}">`
-            : (farmer ? farmer.avatar : '👤');
-        document.getElementById('detalhe-farmer-nome').textContent = agricultor;
-        document.getElementById('detalhe-farmer').dataset.agricultor = agricultor;
- 
-        document.getElementById('detalhe-quantidade').textContent = detalheQtd;
-        document.getElementById('detalhe-unidade-option').textContent = unidade;
- 
-        document.getElementById('detalhe-tab-categoria').textContent = categoria;
-        document.getElementById('detalhe-tab-regiao').textContent = regiao;
-        document.getElementById('detalhe-tab-colheita').textContent = colheita;
-        document.getElementById('detalhe-tab-certificacao').textContent = certificacao;
- 
+        document.getElementById('detalhe-imagem').alt = nom;
+        document.getElementById('detalhe-categoria-badge').textContent = categorie;
+        document.getElementById('detalhe-nome').textContent = nom;
+        document.getElementById('detalhe-descricao').textContent = description;
+        document.getElementById('detalhe-preco').textContent = formaterPrix(prix);
+        document.getElementById('detalhe-preco-unidade').textContent = `/ ${unite}`;
+        document.getElementById('detalhe-stock').textContent = `✔ ${stock} ${unite} disponibles en stock`;
+
+        const avatarFermierDetailEl = document.getElementById('detalhe-farmer-avatar');
+        avatarFermierDetailEl.innerHTML = (fermier && fermier.photo)
+            ? `<img src="${fermier.photo}" alt="${agriculteur}">`
+            : (fermier ? fermier.avatar : '👤');
+        document.getElementById('detalhe-farmer-nome').textContent = agriculteur;
+        document.getElementById('detalhe-farmer').dataset.agricultor = agriculteur;
+
+        document.getElementById('detalhe-quantidade').textContent = quantiteDetail;
+        document.getElementById('detalhe-unidade-option').textContent = unite;
+
+        document.getElementById('detalhe-tab-categoria').textContent = categorie;
+        document.getElementById('detalhe-tab-regiao').textContent = region;
+        document.getElementById('detalhe-tab-colheita').textContent = recolte;
+        document.getElementById('detalhe-tab-certificacao').textContent = certification;
+
         // Produits similaires : même catégorie, sans le produit actuel (4 maximum)
-        const relatedContainer = document.getElementById('detalhe-relacionados');
-        relatedContainer.innerHTML = '';
- 
-        const related = Array.from(products)
-            .filter(p => p !== productEl && p.dataset.categoria === productEl.dataset.categoria)
+        const conteneurSimilaires = document.getElementById('detalhe-relacionados');
+        conteneurSimilaires.innerHTML = '';
+
+        const similaires = Array.from(produits)
+            .filter(p => p !== produitEl && p.dataset.categoria === produitEl.dataset.categoria)
             .slice(0, 4);
- 
-        related.forEach(p => {
+
+        similaires.forEach(p => {
             const clone = p.cloneNode(true);
-            relatedContainer.appendChild(clone);
+            conteneurSimilaires.appendChild(clone);
         });
- 
-        goToPage('produto-detalhe');
+
+        allerALaPage('produto-detalhe');
     }
- 
+
     // Boutons « ← Retour » (profil de l'agriculteur et panier)
     document.querySelectorAll('.back-link[data-target]').forEach(btn => {
         btn.addEventListener('click', () => {
-            goToPage(btn.dataset.target);
+            allerALaPage(btn.dataset.target);
         });
     });
- 
- 
+
+
     // =========================
     // DONNÉES DU PANNEAU D'ADMINISTRATION
     // =========================
- 
-    let orders = [];       // Commandes validées au paiement
-    let b2bLeads = [];     // Demandes de partenariat B2B
-    let nextOrderId = 10045;
- 
+
+    let commandes = [];       // Commandes validées au paiement
+    let leadsB2B = [];        // Demandes de partenariat B2B
+    let prochainIdCommande = 10045;
+
+    // Séquence des statuts d'une commande (un clic sur le badge fait avancer).
+    // Ces valeurs sont aussi celles enregistrées dans la base de données.
+    const SUITE_STATUTS = ['En attente', 'Confirmée', 'En cours', 'Terminée'];
+
     // =========================
     // COMMANDE (FINALISER LA COMMANDE)
     // =========================
- 
-    const checkoutForm = document.getElementById('checkout-form');
- 
-    if (checkoutForm) {
-        checkoutForm.addEventListener('submit', async (e) => {
+
+    const formulaireCommande = document.getElementById('checkout-form');
+
+    if (formulaireCommande) {
+        formulaireCommande.addEventListener('submit', async (e) => {
             e.preventDefault();
- 
-            if (cartItems.length === 0) {
+
+            if (articlesPanier.length === 0) {
                 document.getElementById('checkout-feedback').textContent =
                     'Votre panier est vide. Ajoutez des produits avant de finaliser la commande.';
                 return;
             }
- 
+
             // Dernière chance de détecter le serveur avant de décider
-            await checkBackend();
- 
-            const formData = new FormData(checkoutForm);
-            const total = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-            const itensSnapshot = cartItems.map(item => ({ ...item }));
- 
-            const dadosPedido = {
-                nome: formData.get('nome'),
-                email: formData.get('email'),
-                telefone: formData.get('telefone'),
-                tipo_cliente: formData.get('tipo'),
-                morada: formData.get('morada'),
-                notas: formData.get('notas'),
+            await verifierBackend();
+
+            // Il faut un compte pour commander (quand le serveur est connecté)
+            if (backendEnLigne && !clientConnecte) {
+                await verifierSessionClient();
+                if (!clientConnecte) {
+                    document.getElementById('checkout-feedback').textContent =
+                        '🔒 Connectez-vous ou créez un compte pour finaliser votre commande.';
+                    const retourConnexion = document.getElementById('login-feedback');
+                    if (retourConnexion) retourConnexion.textContent = 'Connectez-vous ou créez un compte pour commander.';
+                    ouvrirModaleConnexion();
+                    return;
+                }
+            }
+
+            // Les noms des champs (nome, email, telefone, tipo, morada, notas) sont ceux de index.html
+            const donneesFormulaire = new FormData(formulaireCommande);
+            const total = articlesPanier.reduce((somme, article) => somme + article.prix * article.quantite, 0);
+            const articlesCopie = articlesPanier.map(article => ({ ...article }));
+
+            const donneesCommande = {
+                nom: donneesFormulaire.get('nome'),
+                email: donneesFormulaire.get('email'),
+                telephone: donneesFormulaire.get('telefone'),
+                type_client: donneesFormulaire.get('tipo'),
+                adresse: donneesFormulaire.get('morada'),
+                notes: donneesFormulaire.get('notas'),
                 total,
-                itens: itensSnapshot
+                articles: articlesCopie
             };
- 
-            let novoPedido = null;
- 
+
+            let nouvelleCommande = null;
+
             // Tente d'enregistrer dans le backend (vraie base + e-mail au propriétaire)
-            if (backendOnline) {
+            if (backendEnLigne) {
                 try {
-                    const res = await fetch(`${API_URL}/pedidos`, {
+                    const res = await fetch(`${API_URL}/commandes`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(dadosPedido)
+                        body: JSON.stringify(donneesCommande)
                     });
+                    if (res.status === 401) {
+                        clientConnecte = null;
+                        mettreAJourCompte();
+                        document.getElementById('checkout-feedback').textContent =
+                            '🔒 Votre session a expiré. Reconnectez-vous pour finaliser la commande.';
+                        ouvrirModaleConnexion();
+                        return;
+                    }
                     if (res.ok) {
                         const data = await res.json();
-                        novoPedido = {
-                            id: data.pedido.id,
-                            nome: data.pedido.nome,
-                            tipo: data.pedido.tipo_cliente,
-                            itens: itensSnapshot.reduce((sum, i) => sum + i.quantity, 0),
-                            total: data.pedido.total,
-                            estado: data.pedido.estado,
-                            items: itensSnapshot
+                        nouvelleCommande = {
+                            id: data.commande.id,
+                            nom: data.commande.nom,
+                            type: data.commande.type_client,
+                            nombreArticles: articlesCopie.reduce((somme, i) => somme + i.quantite, 0),
+                            total: data.commande.total,
+                            statut: data.commande.statut,
+                            articles: articlesCopie
                         };
                     }
                 } catch (err) {
                     console.warn('Impossible de joindre le backend, enregistrement local :', err);
                 }
             }
- 
+
             // Si le backend n'a pas répondu (ou hors ligne), on garde seulement en local
-            if (!novoPedido) {
-                novoPedido = {
-                    id: nextOrderId++,
-                    nome: dadosPedido.nome,
-                    tipo: dadosPedido.tipo_cliente,
-                    itens: itensSnapshot.reduce((sum, i) => sum + i.quantity, 0),
+            if (!nouvelleCommande) {
+                nouvelleCommande = {
+                    id: prochainIdCommande++,
+                    nom: donneesCommande.nom,
+                    type: donneesCommande.type_client,
+                    nombreArticles: articlesCopie.reduce((somme, i) => somme + i.quantite, 0),
                     total,
-                    estado: 'Pendente',
-                    items: itensSnapshot
+                    statut: 'En attente',
+                    articles: articlesCopie
                 };
             }
- 
-            orders.push(novoPedido);
- 
-            const feedback = document.getElementById('checkout-feedback');
-            feedback.textContent = backendOnline
+
+            commandes.push(nouvelleCommande);
+
+            const retour = document.getElementById('checkout-feedback');
+            retour.textContent = backendEnLigne
                 ? '✔ Commande envoyée avec succès ! Le propriétaire du site a été notifié par e-mail.'
                 : '✔ Commande envoyée avec succès ! Nous vous contacterons pour confirmer la livraison.';
- 
-            checkoutForm.reset();
-            cartItems = [];
-            updateCartCount();
-            renderCart();
-            renderAdminDashboard();
-            renderAdminPedidos();
- 
+
+            formulaireCommande.reset();
+            articlesPanier = [];
+            mettreAJourCompteurPanier();
+            afficherPanier();
+            afficherTableauDeBordAdmin();
+            afficherCommandesAdmin();
+
             setTimeout(() => {
-                feedback.textContent = '';
+                retour.textContent = '';
             }, 5000);
         });
     }
- 
- 
+
+
     // =========================
     // FORMULAIRES : CONTACT ET B2B
     // =========================
- 
-    const contactForm = document.getElementById('contact-form');
- 
-    if (contactForm) {
-        contactForm.addEventListener('submit', (e) => {
+
+    const formulaireContact = document.getElementById('contact-form');
+
+    if (formulaireContact) {
+        formulaireContact.addEventListener('submit', (e) => {
             e.preventDefault();
- 
-            const feedback = contactForm.querySelector('.form-feedback');
-            feedback.textContent = 'Message envoyé avec succès ! Nous vous répondrons très bientôt.';
- 
-            contactForm.reset();
- 
+
+            const retour = formulaireContact.querySelector('.form-feedback');
+            retour.textContent = 'Message envoyé avec succès ! Nous vous répondrons très bientôt.';
+
+            formulaireContact.reset();
+
             setTimeout(() => {
-                feedback.textContent = '';
+                retour.textContent = '';
             }, 4000);
         });
     }
- 
-    const b2bForm = document.getElementById('b2b-form');
- 
-    if (b2bForm) {
-        b2bForm.addEventListener('submit', async (e) => {
+
+    const formulaireB2B = document.getElementById('b2b-form');
+
+    if (formulaireB2B) {
+        formulaireB2B.addEventListener('submit', async (e) => {
             e.preventDefault();
- 
-            await checkBackend();
- 
-            const formData = new FormData(b2bForm);
-            const dadosLead = {
-                empresa: formData.get('empresa'),
-                tipo: formData.get('tipo'),
-                contacto: formData.get('contacto'),
-                email: formData.get('email'),
-                telefone: formData.get('telefone'),
-                localizacao: formData.get('localizacao'),
-                mensagem: formData.get('mensagem')
+
+            await verifierBackend();
+
+            // Les noms des champs (empresa, tipo, contacto...) sont ceux de index.html
+            const donneesFormulaire = new FormData(formulaireB2B);
+            const donneesLead = {
+                entreprise: donneesFormulaire.get('empresa'),
+                type: donneesFormulaire.get('tipo'),
+                contact: donneesFormulaire.get('contacto'),
+                email: donneesFormulaire.get('email'),
+                telephone: donneesFormulaire.get('telefone'),
+                localisation: donneesFormulaire.get('localizacao'),
+                message: donneesFormulaire.get('mensagem')
             };
- 
-            let novoLead = null;
- 
-            if (backendOnline) {
+
+            let nouveauLead = null;
+
+            if (backendEnLigne) {
                 try {
                     const res = await fetch(`${API_URL}/b2b`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(dadosLead)
+                        body: JSON.stringify(donneesLead)
                     });
                     if (res.ok) {
                         const data = await res.json();
-                        novoLead = data.lead;
+                        nouveauLead = data.lead;
                     }
                 } catch (err) {
                     console.warn('Impossible de joindre le backend, enregistrement local :', err);
                 }
             }
- 
-            if (!novoLead) {
-                novoLead = dadosLead;
+
+            if (!nouveauLead) {
+                nouveauLead = donneesLead;
             }
- 
-            b2bLeads.push(novoLead);
- 
-            const feedback = document.getElementById('b2b-feedback');
-            feedback.textContent = backendOnline
+
+            leadsB2B.push(nouveauLead);
+
+            const retour = document.getElementById('b2b-feedback');
+            retour.textContent = backendEnLigne
                 ? '✔ Demande de partenariat envoyée ! Le propriétaire du site a été notifié par e-mail.'
                 : '✔ Demande de partenariat envoyée ! Notre équipe B2B vous contactera.';
- 
-            b2bForm.reset();
-            renderAdminCompradores();
- 
+
+            formulaireB2B.reset();
+            afficherAcheteursAdmin();
+
             setTimeout(() => {
-                feedback.textContent = '';
+                retour.textContent = '';
             }, 5000);
         });
     }
- 
- 
+
+
     // =========================
     // PANNEAU D'ADMINISTRATION
     // =========================
- 
-    const adminLinks = document.querySelectorAll('.admin-link[data-panel]');
-    const adminPanels = document.querySelectorAll('.admin-panel');
- 
-    function goToAdminPanel(panelId) {
-        adminLinks.forEach(l => l.classList.toggle('active', l.dataset.panel === panelId));
-        adminPanels.forEach(p => p.classList.toggle('active', p.id === `panel-${panelId}`));
+
+    const liensAdmin = document.querySelectorAll('.admin-link[data-panel]');
+    const panneauxAdmin = document.querySelectorAll('.admin-panel');
+
+    function allerAuPanneauAdmin(idPanneau) {
+        liensAdmin.forEach(l => l.classList.toggle('active', l.dataset.panel === idPanneau));
+        panneauxAdmin.forEach(p => p.classList.toggle('active', p.id === `panel-${idPanneau}`));
     }
- 
-    adminLinks.forEach(link => {
-        link.addEventListener('click', (e) => {
+
+    liensAdmin.forEach(lien => {
+        lien.addEventListener('click', (e) => {
             e.preventDefault();
-            goToAdminPanel(link.dataset.panel);
+            allerAuPanneauAdmin(lien.dataset.panel);
         });
     });
- 
+
     // Les actions rapides et « Voir toutes les commandes → » utilisent la même navigation
     document.querySelectorAll('.quick-action-card[data-panel], .quick-action-link[data-panel]').forEach(el => {
         el.addEventListener('click', (e) => {
             e.preventDefault();
-            goToAdminPanel(el.dataset.panel);
+            allerAuPanneauAdmin(el.dataset.panel);
         });
     });
- 
-    // Séquence des statuts d'une commande (un clic sur le badge fait avancer).
-    // Les valeurs internes restent celles de la base de données ; seul l'affichage est en français.
-    const orderStatusFlow = ['Pendente', 'Confirmado', 'Em Curso', 'Concluído'];
- 
-    function statusClass(estado) {
-        const map = {
-            'Pendente': 'pendente',
-            'Confirmado': 'confirmado',
-            'Em Curso': 'em-curso',
-            'Concluído': 'concluido'
+
+    // Classes CSS (dans style.css) associées à chaque statut
+    function classeStatut(statut) {
+        const correspondance = {
+            'En attente': 'pendente',
+            'Confirmée': 'confirmado',
+            'En cours': 'em-curso',
+            'Terminée': 'concluido'
         };
-        return map[estado] || 'pendente';
+        return correspondance[statut] || 'pendente';
     }
- 
-    function statusIcon(estado) {
-        const map = {
-            'Pendente': '⏱',
-            'Confirmado': '✔',
-            'Em Curso': '🚚',
-            'Concluído': '📦'
+
+    function iconeStatut(statut) {
+        const correspondance = {
+            'En attente': '⏱',
+            'Confirmée': '✔',
+            'En cours': '🚚',
+            'Terminée': '📦'
         };
-        return map[estado] || '⏱';
+        return correspondance[statut] || '⏱';
     }
- 
-    function statusBadge(order) {
-        return `<span class="status-badge ${statusClass(order.estado)}" data-order-id="${order.id}" title="Cliquez pour faire avancer le statut">${statusIcon(order.estado)} ${statusLabel(order.estado)}</span>`;
+
+    function badgeStatut(commande) {
+        return `<span class="status-badge ${classeStatut(commande.statut)}" data-order-id="${commande.id}" title="Cliquez pour faire avancer le statut">${iconeStatut(commande.statut)} ${commande.statut}</span>`;
     }
- 
-    function cycleOrderStatus(orderId) {
-        const order = orders.find(o => o.id === orderId);
-        if (!order) return;
- 
-        const currentIndex = orderStatusFlow.indexOf(order.estado);
-        order.estado = orderStatusFlow[(currentIndex + 1) % orderStatusFlow.length];
- 
-        renderAdminDashboard();
-        renderAdminPedidos();
- 
+
+    function faireAvancerStatutCommande(idCommande) {
+        const commande = commandes.find(o => o.id === idCommande);
+        if (!commande) return;
+
+        const indexActuel = SUITE_STATUTS.indexOf(commande.statut);
+        commande.statut = SUITE_STATUTS[(indexActuel + 1) % SUITE_STATUTS.length];
+
+        afficherTableauDeBordAdmin();
+        afficherCommandesAdmin();
+
         // Synchronise le nouveau statut avec le backend, s'il est connecté
-        if (backendOnline) {
-            fetch(`${API_URL}/pedidos/${orderId}/estado`, {
+        if (backendEnLigne) {
+            fetch(`${API_URL}/commandes/${idCommande}/statut`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ estado: order.estado })
+                body: JSON.stringify({ statut: commande.statut })
+            }).then(res => {
+                if (res && res.status === 401) sessionAdminExpiree();
             }).catch(err => console.warn('Impossible de mettre à jour le statut dans le backend :', err));
         }
     }
- 
-    function renderCategoriaChart() {
-        const container = document.getElementById('admin-categoria-chart');
-        if (!container) return;
- 
+
+    function afficherGraphiqueCategories() {
+        const conteneur = document.getElementById('admin-categoria-chart');
+        if (!conteneur) return;
+
         // Additionne les quantités vendues par catégorie, à partir des articles de toutes les commandes
-        const totals = {};
- 
-        orders.forEach(order => {
-            (order.items || []).forEach(item => {
-                const productEl = Array.from(products).find(p => p.querySelector('h3').textContent.trim() === item.name);
-                const categoria = productEl ? categoryLabel(productEl.dataset.categoria) : 'Autres';
-                totals[categoria] = (totals[categoria] || 0) + item.quantity;
+        const totaux = {};
+
+        commandes.forEach(commande => {
+            (commande.articles || []).forEach(article => {
+                const produitEl = Array.from(produits).find(p => p.querySelector('h3').textContent.trim() === article.nom);
+                const categorie = produitEl ? libelleCategorie(produitEl.dataset.categoria) : 'Autres';
+                totaux[categorie] = (totaux[categorie] || 0) + article.quantite;
             });
         });
- 
-        const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
- 
-        if (entries.length === 0) {
-            container.innerHTML = '<p class="admin-empty-inline">Aucune vente enregistrée pour le moment.</p>';
+
+        const entrees = Object.entries(totaux).sort((a, b) => b[1] - a[1]);
+
+        if (entrees.length === 0) {
+            conteneur.innerHTML = '<p class="admin-empty-inline">Aucune vente enregistrée pour le moment.</p>';
             return;
         }
- 
-        const max = entries[0][1];
- 
-        container.innerHTML = entries.map(([categoria, qty]) => `
+
+        const max = entrees[0][1];
+
+        conteneur.innerHTML = entrees.map(([categorie, qte]) => `
             <div class="categoria-bar-row">
                 <div class="categoria-bar-label">
-                    <span>${categoria}</span>
-                    <span>${qty}</span>
+                    <span>${categorie}</span>
+                    <span>${qte}</span>
                 </div>
                 <div class="categoria-bar-track">
-                    <div class="categoria-bar-fill" style="width:${Math.round((qty / max) * 100)}%"></div>
+                    <div class="categoria-bar-fill" style="width:${Math.round((qte / max) * 100)}%"></div>
                 </div>
             </div>
         `).join('');
     }
- 
-    function renderAdminDashboard() {
-        const statPedidos = document.getElementById('stat-pedidos');
-        if (statPedidos) {
-            statPedidos.textContent = orders.filter(o => o.estado === 'Pendente').length;
+
+    function afficherTableauDeBordAdmin() {
+        const statCommandes = document.getElementById('stat-pedidos');
+        if (statCommandes) {
+            statCommandes.textContent = commandes.filter(o => o.statut === 'En attente').length;
         }
- 
-        const statProdutos = document.getElementById('stat-produtos');
-        if (statProdutos && backendOnline && backendProdutos.length > 0) {
-            statProdutos.textContent = backendProdutos.length;
+
+        const statProduits = document.getElementById('stat-produtos');
+        if (statProduits && backendEnLigne && produitsBackend.length > 0) {
+            statProduits.textContent = produitsBackend.length;
         }
- 
-        const statAgricultores = document.getElementById('stat-agricultores');
-        if (statAgricultores && backendOnline && backendAgricultores.length > 0) {
-            statAgricultores.textContent = backendAgricultores.length;
+
+        const statAgriculteurs = document.getElementById('stat-agricultores');
+        if (statAgriculteurs && backendEnLigne && agriculteursBackend.length > 0) {
+            statAgriculteurs.textContent = agriculteursBackend.length;
         }
- 
-        const body = document.getElementById('admin-pedidos-body');
-        if (body) {
-            if (orders.length === 0) {
-                body.innerHTML = '<tr><td colspan="4" class="admin-empty">Aucune commande enregistrée pour le moment.</td></tr>';
+
+        const corps = document.getElementById('admin-pedidos-body');
+        if (corps) {
+            if (commandes.length === 0) {
+                corps.innerHTML = '<tr><td colspan="4" class="admin-empty">Aucune commande enregistrée pour le moment.</td></tr>';
             } else {
-                body.innerHTML = orders.slice(-5).reverse().map(o => `
+                corps.innerHTML = commandes.slice(-5).reverse().map(o => `
                     <tr>
                         <td>#CMD-${o.id}</td>
-                        <td>${o.nome}</td>
-                        <td>${formatPrix(o.total)}</td>
-                        <td>${statusBadge(o)}</td>
+                        <td>${echapperHtml(o.nom)}</td>
+                        <td>${formaterPrix(o.total)}</td>
+                        <td>${badgeStatut(o)}</td>
                     </tr>
                 `).join('');
             }
         }
- 
-        renderCategoriaChart();
+
+        afficherGraphiqueCategories();
     }
- 
+
     // Dernières listes reçues du backend (pour remplir la liste d'agriculteurs
     // du formulaire produit et pré-remplir les formulaires « Modifier »)
-    let backendAgricultores = [];
-    let backendProdutos = [];
- 
-    function renderAdminAgricultores() {
-        const body = document.getElementById('admin-agricultores-body');
-        if (!body) return;
- 
-        const offlineNote = document.getElementById('agricultores-offline-note');
-        if (offlineNote) offlineNote.style.display = backendOnline ? 'none' : 'block';
- 
-        if (backendOnline && backendAgricultores.length > 0) {
-            body.innerHTML = backendAgricultores.map(a => {
-                const count = Array.from(products).filter(p => p.dataset.agricultor === a.nome).length;
-                const avatarHtml = a.foto
-                    ? `<img class="table-avatar" src="${a.foto}" alt="${a.nome}">`
+    let agriculteursBackend = [];
+    let produitsBackend = [];
+
+    function afficherAgriculteursAdmin() {
+        const corps = document.getElementById('admin-agricultores-body');
+        if (!corps) return;
+
+        const noteHorsLigne = document.getElementById('agricultores-offline-note');
+        if (noteHorsLigne) noteHorsLigne.style.display = backendEnLigne ? 'none' : 'block';
+
+        if (backendEnLigne && agriculteursBackend.length > 0) {
+            corps.innerHTML = agriculteursBackend.map(a => {
+                const nombre = Array.from(produits).filter(p => p.dataset.agricultor === a.nom).length;
+                const avatarHtml = a.photo
+                    ? `<img class="table-avatar" src="${a.photo}" alt="${a.nom}">`
                     : '👤';
                 return `
                     <tr>
-                        <td>${avatarHtml} ${a.nome}</td>
-                        <td>${a.localizacao || '—'}</td>
-                        <td>${count}</td>
-                        <td>★ ${Number(a.rating || 0).toFixed(1)}</td>
+                        <td>${avatarHtml} ${a.nom}</td>
+                        <td>${a.localisation || '—'}</td>
+                        <td>${nombre}</td>
+                        <td>★ ${Number(a.note || 0).toFixed(1)}</td>
                         <td>
                             <button type="button" class="admin-action-btn" data-edit-agricultor="${a.id}">✏️ Modifier</button>
                             <button type="button" class="admin-action-btn danger" data-delete-agricultor="${a.id}">🗑 Supprimer</button>
@@ -1211,49 +1674,49 @@ document.addEventListener('DOMContentLoaded', () => {
             }).join('');
         } else {
             // Sans backend : affiche les données fixes du site, sans modification possible
-            body.innerHTML = Object.keys(farmersData).map(name => {
-                const f = farmersData[name];
-                const count = Array.from(products).filter(p => p.dataset.agricultor === name).length;
-                const avatarHtml = f.foto
-                    ? `<img class="table-avatar" src="${f.foto}" alt="${name}">`
+            corps.innerHTML = Object.keys(donneesAgriculteurs).map(nom => {
+                const f = donneesAgriculteurs[nom];
+                const nombre = Array.from(produits).filter(p => p.dataset.agricultor === nom).length;
+                const avatarHtml = f.photo
+                    ? `<img class="table-avatar" src="${f.photo}" alt="${nom}">`
                     : f.avatar;
                 return `
                     <tr>
-                        <td>${avatarHtml} ${name}</td>
-                        <td>${f.localizacao}</td>
-                        <td>${count}</td>
-                        <td>★ ${f.rating.toFixed(1)}</td>
+                        <td>${avatarHtml} ${nom}</td>
+                        <td>${f.localisation}</td>
+                        <td>${nombre}</td>
+                        <td>★ ${f.note.toFixed(1)}</td>
                         <td>—</td>
                     </tr>
                 `;
             }).join('');
         }
- 
+
         // Remplit la liste d'agriculteurs du formulaire Nouveau / Modifier un produit
         const select = document.getElementById('produto-agricultor');
         if (select) {
-            const nomes = backendOnline && backendAgricultores.length > 0
-                ? backendAgricultores.map(a => a.nome)
-                : Object.keys(farmersData);
-            select.innerHTML = nomes.map(n => `<option value="${n}">${n}</option>`).join('');
+            const noms = backendEnLigne && agriculteursBackend.length > 0
+                ? agriculteursBackend.map(a => a.nom)
+                : Object.keys(donneesAgriculteurs);
+            select.innerHTML = noms.map(n => `<option value="${n}">${n}</option>`).join('');
         }
     }
- 
-    function renderAdminProdutos() {
-        const body = document.getElementById('admin-produtos-body');
-        if (!body) return;
- 
-        const offlineNote = document.getElementById('produtos-offline-note');
-        if (offlineNote) offlineNote.style.display = backendOnline ? 'none' : 'block';
- 
-        if (backendOnline && backendProdutos.length > 0) {
-            body.innerHTML = backendProdutos.map(p => `
+
+    function afficherProduitsAdmin() {
+        const corps = document.getElementById('admin-produtos-body');
+        if (!corps) return;
+
+        const noteHorsLigne = document.getElementById('produtos-offline-note');
+        if (noteHorsLigne) noteHorsLigne.style.display = backendEnLigne ? 'none' : 'block';
+
+        if (backendEnLigne && produitsBackend.length > 0) {
+            corps.innerHTML = produitsBackend.map(p => `
                 <tr>
-                    <td>${p.nome}</td>
-                    <td>${categoryLabel(p.categoria) || '—'}</td>
-                    <td>${p.agricultor || '—'}</td>
-                    <td>${formatPrix(p.preco)} / ${p.unidade || 'un'}</td>
-                    <td>${p.stock ?? 0} ${p.unidade || ''}</td>
+                    <td>${p.nom}</td>
+                    <td>${libelleCategorie(p.categorie) || '—'}</td>
+                    <td>${p.agriculteur || '—'}</td>
+                    <td>${formaterPrix(p.prix)} / ${p.unite || 'un'}</td>
+                    <td>${p.stock ?? 0} ${p.unite || ''}</td>
                     <td>
                         <button type="button" class="admin-action-btn" data-edit-produto="${p.id}">✏️ Modifier</button>
                         <button type="button" class="admin-action-btn danger" data-delete-produto="${p.id}">🗑 Supprimer</button>
@@ -1262,357 +1725,368 @@ document.addEventListener('DOMContentLoaded', () => {
             `).join('');
         } else {
             // Sans backend : affiche le catalogue statique du site, sans modification possible
-            body.innerHTML = Array.from(products).map(p => `
+            corps.innerHTML = Array.from(produits).map(p => `
                 <tr>
                     <td>${p.querySelector('h3').textContent.trim()}</td>
-                    <td>${categoryLabel(p.dataset.categoria)}</td>
+                    <td>${libelleCategorie(p.dataset.categoria)}</td>
                     <td>${p.dataset.agricultor}</td>
-                    <td>${formatPrix(parseFloat(p.dataset.preco))} / ${p.dataset.unidade}</td>
+                    <td>${formaterPrix(parseFloat(p.dataset.preco))} / ${p.dataset.unidade}</td>
                     <td>${p.dataset.stock} ${p.dataset.unidade}</td>
                     <td>—</td>
                 </tr>
             `).join('');
         }
     }
- 
-    function renderAdminPedidos() {
-        const body = document.getElementById('admin-pedidos-full-body');
-        if (!body) return;
- 
-        if (orders.length === 0) {
-            body.innerHTML = '<tr><td colspan="6" class="admin-empty">Aucune commande enregistrée pour le moment. Finalisez une commande sur le site pour la voir ici.</td></tr>';
+
+    function afficherCommandesAdmin() {
+        const corps = document.getElementById('admin-pedidos-full-body');
+        if (!corps) return;
+
+        if (commandes.length === 0) {
+            corps.innerHTML = '<tr><td colspan="6" class="admin-empty">Aucune commande enregistrée pour le moment. Finalisez une commande sur le site pour la voir ici.</td></tr>';
             return;
         }
- 
-        body.innerHTML = orders.slice().reverse().map(o => `
+
+        corps.innerHTML = commandes.slice().reverse().map(o => `
             <tr>
                 <td>#CMD-${o.id}</td>
-                <td>${o.nome}</td>
-                <td>${o.tipo || '—'}</td>
-                <td>${o.itens}</td>
-                <td>${formatPrix(o.total)}</td>
-                <td>${statusBadge(o)}</td>
+                <td>${echapperHtml(o.nom)}</td>
+                <td>${echapperHtml(o.type) || '—'}</td>
+                <td>${o.nombreArticles}</td>
+                <td>${formaterPrix(o.total)}</td>
+                <td>${badgeStatut(o)}</td>
             </tr>
         `).join('');
     }
- 
-    function renderAdminCompradores() {
-        const body = document.getElementById('admin-compradores-body');
-        if (!body) return;
- 
-        if (b2bLeads.length === 0) {
-            body.innerHTML = '<tr><td colspan="4" class="admin-empty">Aucune demande de partenariat B2B enregistrée pour le moment.</td></tr>';
+
+    function afficherAcheteursAdmin() {
+        const corps = document.getElementById('admin-compradores-body');
+        if (!corps) return;
+
+        if (leadsB2B.length === 0) {
+            corps.innerHTML = '<tr><td colspan="4" class="admin-empty">Aucune demande de partenariat B2B enregistrée pour le moment.</td></tr>';
             return;
         }
- 
-        body.innerHTML = b2bLeads.slice().reverse().map(l => `
+
+        corps.innerHTML = leadsB2B.slice().reverse().map(l => `
             <tr>
-                <td>${l.empresa}</td>
-                <td>${l.tipo}</td>
-                <td>${l.contacto}</td>
-                <td>${l.email}</td>
+                <td>${echapperHtml(l.entreprise)}</td>
+                <td>${echapperHtml(l.type)}</td>
+                <td>${echapperHtml(l.contact)}</td>
+                <td>${echapperHtml(l.email)}</td>
             </tr>
         `).join('');
     }
- 
-    function mapBackendPedido(p) {
+
+    // Convertit une commande reçue du backend vers le format utilisé par l'affichage
+    function convertirCommandeBackend(c) {
         return {
-            id: p.id,
-            nome: p.nome,
-            tipo: p.tipo_cliente,
-            itens: (p.itens || []).reduce((sum, i) => sum + i.quantidade, 0),
-            total: p.total,
-            estado: p.estado,
-            items: (p.itens || []).map(i => ({
-                name: i.nome_produto,
-                agricultor: i.agricultor,
-                price: i.preco,
-                unidade: i.unidade,
-                quantity: i.quantidade
+            id: c.id,
+            nom: c.nom,
+            type: c.type_client,
+            nombreArticles: (c.articles || []).reduce((somme, i) => somme + i.quantite, 0),
+            total: c.total,
+            statut: c.statut,
+            articles: (c.articles || []).map(i => ({
+                nom: i.nom_produit,
+                agriculteur: i.agriculteur,
+                prix: i.prix,
+                unite: i.unite,
+                quantite: i.quantite
             }))
         };
     }
- 
-    async function renderAdminAll() {
+
+    async function afficherToutAdmin() {
         // Si le backend est connecté, la vraie base de données fait foi :
         // on récupère toujours les données les plus récentes.
-        if (backendOnline) {
+        if (backendEnLigne) {
             try {
-                const [pedidosRes, leadsRes, produtosRes, agricultoresRes] = await Promise.all([
-                    fetch(`${API_URL}/pedidos`),
+                const [commandesRes, leadsRes, produitsRes, agriculteursRes] = await Promise.all([
+                    fetch(`${API_URL}/commandes`),
                     fetch(`${API_URL}/b2b`),
-                    fetch(`${API_URL}/produtos`),
-                    fetch(`${API_URL}/agricultores`)
+                    fetch(`${API_URL}/produits`),
+                    fetch(`${API_URL}/agriculteurs`)
                 ]);
-                if (pedidosRes.ok) orders = (await pedidosRes.json()).map(mapBackendPedido);
-                if (leadsRes.ok) b2bLeads = await leadsRes.json();
-                if (produtosRes.ok) backendProdutos = await produtosRes.json();
-                if (agricultoresRes.ok) backendAgricultores = await agricultoresRes.json();
+                if (commandesRes.status === 401 || leadsRes.status === 401) {
+                    sessionAdminExpiree();
+                    return;
+                }
+                if (commandesRes.ok) commandes = (await commandesRes.json()).map(convertirCommandeBackend);
+                if (leadsRes.ok) leadsB2B = await leadsRes.json();
+                if (produitsRes.ok) produitsBackend = await produitsRes.json();
+                if (agriculteursRes.ok) agriculteursBackend = await agriculteursRes.json();
             } catch (err) {
                 console.warn('Synchronisation avec le backend impossible, utilisation des données locales :', err);
             }
         }
- 
-        renderAdminDashboard();
-        renderAdminAgricultores();
-        renderAdminProdutos();
-        renderAdminPedidos();
-        renderAdminCompradores();
+
+        afficherTableauDeBordAdmin();
+        afficherAgriculteursAdmin();
+        afficherProduitsAdmin();
+        afficherCommandesAdmin();
+        afficherAcheteursAdmin();
     }
- 
+
     // Un clic sur un badge de statut (tableau de bord ou liste des commandes) fait avancer la commande
     document.addEventListener('click', (e) => {
         const badge = e.target.closest('.status-badge[data-order-id]');
         if (badge) {
-            cycleOrderStatus(parseInt(badge.dataset.orderId, 10));
+            faireAvancerStatutCommande(parseInt(badge.dataset.orderId, 10));
         }
     });
- 
+
     // Bouton « Enregistrer les modifications » des paramètres (démonstratif, sans backend)
-    const configSaveBtn = document.getElementById('config-save-btn');
-    if (configSaveBtn) {
-        configSaveBtn.addEventListener('click', () => {
-            const feedback = document.getElementById('config-feedback');
-            feedback.textContent = '✔ Paramètres enregistrés avec succès.';
-            setTimeout(() => { feedback.textContent = ''; }, 3000);
+    const boutonSauvegarderConfig = document.getElementById('config-save-btn');
+    if (boutonSauvegarderConfig) {
+        boutonSauvegarderConfig.addEventListener('click', () => {
+            const retour = document.getElementById('config-feedback');
+            retour.textContent = '✔ Paramètres enregistrés avec succès.';
+            setTimeout(() => { retour.textContent = ''; }, 3000);
         });
     }
- 
- 
+
+
     // =========================
     // CRUD DES PRODUITS (Admin)
     // =========================
- 
-    const produtoModal = document.getElementById('produto-modal');
-    const produtoForm = document.getElementById('produto-form');
- 
-    function openProdutoModal(produto = null) {
-        if (!backendOnline) {
+
+    const modaleProduit = document.getElementById('produto-modal');
+    const formulaireProduit = document.getElementById('produto-form');
+
+    function ouvrirModaleProduit(produit = null) {
+        if (!backendEnLigne) {
             alert('Le serveur (backend) doit être démarré pour ajouter ou modifier des produits.\nConsultez le README du dossier backend.');
             return;
         }
- 
-        document.getElementById('produto-modal-title').textContent = produto ? 'Modifier le produit' : 'Nouveau produit';
-        document.getElementById('produto-id').value = produto ? produto.id : '';
-        document.getElementById('produto-nome').value = produto ? produto.nome : '';
-        document.getElementById('produto-categoria').value = produto ? produto.categoria || '' : 'Frutas';
-        document.getElementById('produto-regiao').value = produto ? produto.regiao || '' : 'Niayes';
-        document.getElementById('produto-agricultor').value = produto ? produto.agricultor || '' : '';
-        document.getElementById('produto-preco').value = produto ? produto.preco : '';
-        document.getElementById('produto-unidade').value = produto ? produto.unidade || '' : 'kg';
-        document.getElementById('produto-stock').value = produto ? produto.stock : 0;
-        document.getElementById('produto-colheita').value = produto ? produto.colheita || '' : '';
-        document.getElementById('produto-certificacao').value = produto ? produto.certificacao || '' : '';
-        document.getElementById('produto-imagem').value = produto ? produto.imagem || '' : '';
-        document.getElementById('produto-descricao').value = produto ? produto.descricao || '' : '';
+
+        document.getElementById('produto-modal-title').textContent = produit ? 'Modifier le produit' : 'Nouveau produit';
+        document.getElementById('produto-id').value = produit ? produit.id : '';
+        document.getElementById('produto-nome').value = produit ? produit.nom : '';
+        document.getElementById('produto-categoria').value = produit ? categorieVersFormulaire(produit.categorie || '') : 'Frutas';
+        document.getElementById('produto-regiao').value = produit ? produit.region || '' : 'Niayes';
+        document.getElementById('produto-agricultor').value = produit ? produit.agriculteur || '' : '';
+        document.getElementById('produto-preco').value = produit ? produit.prix : '';
+        document.getElementById('produto-unidade').value = produit ? produit.unite || '' : 'kg';
+        document.getElementById('produto-stock').value = produit ? produit.stock : 0;
+        document.getElementById('produto-colheita').value = produit ? produit.recolte || '' : '';
+        document.getElementById('produto-certificacao').value = produit ? produit.certification || '' : '';
+        document.getElementById('produto-imagem').value = produit ? produit.image || '' : '';
+        document.getElementById('produto-descricao').value = produit ? produit.description || '' : '';
         document.getElementById('produto-feedback').textContent = '';
- 
-        produtoModal.classList.add('active');
+
+        modaleProduit.classList.add('active');
     }
- 
-    function closeProdutoModal() {
-        produtoModal.classList.remove('active');
+
+    function fermerModaleProduit() {
+        modaleProduit.classList.remove('active');
     }
- 
-    const novoProdutoBtn = document.getElementById('novo-produto-btn');
-    if (novoProdutoBtn) novoProdutoBtn.addEventListener('click', () => openProdutoModal());
- 
-    const produtoModalClose = document.getElementById('produto-modal-close');
-    if (produtoModalClose) produtoModalClose.addEventListener('click', closeProdutoModal);
- 
-    if (produtoModal) {
-        produtoModal.addEventListener('click', (e) => {
-            if (e.target === produtoModal) closeProdutoModal();
+
+    const boutonNouveauProduit = document.getElementById('novo-produto-btn');
+    if (boutonNouveauProduit) boutonNouveauProduit.addEventListener('click', () => ouvrirModaleProduit());
+
+    const boutonFermerModaleProduit = document.getElementById('produto-modal-close');
+    if (boutonFermerModaleProduit) boutonFermerModaleProduit.addEventListener('click', fermerModaleProduit);
+
+    if (modaleProduit) {
+        modaleProduit.addEventListener('click', (e) => {
+            if (e.target === modaleProduit) fermerModaleProduit();
         });
     }
- 
-    if (produtoForm) {
-        produtoForm.addEventListener('submit', async (e) => {
+
+    if (formulaireProduit) {
+        formulaireProduit.addEventListener('submit', async (e) => {
             e.preventDefault();
- 
+
             const id = document.getElementById('produto-id').value;
-            const dados = {
-                nome: document.getElementById('produto-nome').value,
-                categoria: document.getElementById('produto-categoria').value,
-                regiao: document.getElementById('produto-regiao').value,
-                agricultor: document.getElementById('produto-agricultor').value,
-                preco: parseFloat(document.getElementById('produto-preco').value),
-                unidade: document.getElementById('produto-unidade').value,
+            const donnees = {
+                nom: document.getElementById('produto-nome').value,
+                categorie: categorieDepuisFormulaire(document.getElementById('produto-categoria').value),
+                region: document.getElementById('produto-regiao').value,
+                agriculteur: document.getElementById('produto-agricultor').value,
+                prix: parseFloat(document.getElementById('produto-preco').value),
+                unite: document.getElementById('produto-unidade').value,
                 stock: parseInt(document.getElementById('produto-stock').value, 10) || 0,
-                colheita: document.getElementById('produto-colheita').value,
-                certificacao: document.getElementById('produto-certificacao').value,
-                imagem: document.getElementById('produto-imagem').value,
-                descricao: document.getElementById('produto-descricao').value
+                recolte: document.getElementById('produto-colheita').value,
+                certification: document.getElementById('produto-certificacao').value,
+                image: document.getElementById('produto-imagem').value,
+                description: document.getElementById('produto-descricao').value
             };
- 
-            const feedback = document.getElementById('produto-feedback');
- 
+
+            const retour = document.getElementById('produto-feedback');
+
             try {
-                const res = await fetch(`${API_URL}/produtos${id ? '/' + id : ''}`, {
+                const res = await fetch(`${API_URL}/produits${id ? '/' + id : ''}`, {
                     method: id ? 'PUT' : 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(dados)
+                    body: JSON.stringify(donnees)
                 });
- 
+
+                if (res.status === 401) { sessionAdminExpiree(); return; }
                 if (!res.ok) throw new Error('Échec de l\'enregistrement');
- 
-                feedback.textContent = '✔ Produit enregistré avec succès !';
-                await renderAdminAll();
- 
-                setTimeout(closeProdutoModal, 800);
+
+                retour.textContent = '✔ Produit enregistré avec succès !';
+                await afficherToutAdmin();
+
+                setTimeout(fermerModaleProduit, 800);
             } catch (err) {
-                feedback.textContent = '❌ Erreur lors de l\'enregistrement du produit. Vérifiez que le serveur est démarré.';
+                retour.textContent = '❌ Erreur lors de l\'enregistrement du produit. Vérifiez que le serveur est démarré.';
                 console.error(err);
             }
         });
     }
- 
+
     // Délégation : boutons Modifier / Supprimer de chaque ligne du tableau des produits
     document.addEventListener('click', async (e) => {
-        const editBtn = e.target.closest('[data-edit-produto]');
-        if (editBtn) {
-            const produto = backendProdutos.find(p => p.id === Number(editBtn.dataset.editProduto));
-            if (produto) openProdutoModal(produto);
+        const boutonModifier = e.target.closest('[data-edit-produto]');
+        if (boutonModifier) {
+            const produit = produitsBackend.find(p => p.id === Number(boutonModifier.dataset.editProduto));
+            if (produit) ouvrirModaleProduit(produit);
             return;
         }
- 
-        const delBtn = e.target.closest('[data-delete-produto]');
-        if (delBtn) {
-            const id = Number(delBtn.dataset.deleteProduto);
-            const produto = backendProdutos.find(p => p.id === id);
-            if (!confirm(`Supprimer le produit « ${produto ? produto.nome : id} » ? Cette action est irréversible.`)) return;
- 
+
+        const boutonSupprimer = e.target.closest('[data-delete-produto]');
+        if (boutonSupprimer) {
+            const id = Number(boutonSupprimer.dataset.deleteProduto);
+            const produit = produitsBackend.find(p => p.id === id);
+            if (!confirm(`Supprimer le produit « ${produit ? produit.nom : id} » ? Cette action est irréversible.`)) return;
+
             try {
-                const res = await fetch(`${API_URL}/produtos/${id}`, { method: 'DELETE' });
+                const res = await fetch(`${API_URL}/produits/${id}`, { method: 'DELETE' });
+                if (res.status === 401) { sessionAdminExpiree(); return; }
                 if (!res.ok) throw new Error('Échec de la suppression');
-                await renderAdminAll();
+                await afficherToutAdmin();
             } catch (err) {
                 alert('Impossible de supprimer le produit. Vérifiez que le serveur est démarré.');
                 console.error(err);
             }
         }
     });
- 
- 
+
+
     // =========================
     // CRUD DES AGRICULTEURS (Admin)
     // =========================
- 
-    const agricultorModal = document.getElementById('agricultor-modal');
-    const agricultorForm = document.getElementById('agricultor-form');
- 
-    function openAgricultorModal(agricultor = null) {
-        if (!backendOnline) {
+
+    const modaleAgriculteur = document.getElementById('agricultor-modal');
+    const formulaireAgriculteur = document.getElementById('agricultor-form');
+
+    function ouvrirModaleAgriculteur(agriculteur = null) {
+        if (!backendEnLigne) {
             alert('Le serveur (backend) doit être démarré pour ajouter ou modifier des agriculteurs.\nConsultez le README du dossier backend.');
             return;
         }
- 
-        document.getElementById('agricultor-modal-title').textContent = agricultor ? 'Modifier l\'agriculteur' : 'Nouvel agriculteur';
-        document.getElementById('agricultor-id').value = agricultor ? agricultor.id : '';
-        document.getElementById('agricultor-nome').value = agricultor ? agricultor.nome : '';
-        document.getElementById('agricultor-quinta').value = agricultor ? agricultor.quinta || '' : '';
-        document.getElementById('agricultor-localizacao').value = agricultor ? agricultor.localizacao || '' : '';
-        document.getElementById('agricultor-rating').value = agricultor ? agricultor.rating : 5;
-        document.getElementById('agricultor-reviews').value = agricultor ? agricultor.reviews : 0;
-        document.getElementById('agricultor-bio').value = agricultor ? agricultor.bio || '' : '';
-        document.getElementById('agricultor-certificacoes').value = agricultor ? agricultor.certificacoes || '' : '';
-        document.getElementById('agricultor-telefone').value = agricultor ? agricultor.telefone || '' : '';
-        document.getElementById('agricultor-email').value = agricultor ? agricultor.email || '' : '';
-        document.getElementById('agricultor-morada').value = agricultor ? agricultor.morada || '' : '';
-        document.getElementById('agricultor-foto').value = agricultor ? agricultor.foto || '' : '';
-        document.getElementById('agricultor-banner').value = agricultor ? agricultor.banner || '' : '';
+
+        document.getElementById('agricultor-modal-title').textContent = agriculteur ? 'Modifier l\'agriculteur' : 'Nouvel agriculteur';
+        document.getElementById('agricultor-id').value = agriculteur ? agriculteur.id : '';
+        document.getElementById('agricultor-nome').value = agriculteur ? agriculteur.nom : '';
+        document.getElementById('agricultor-quinta').value = agriculteur ? agriculteur.ferme || '' : '';
+        document.getElementById('agricultor-localizacao').value = agriculteur ? agriculteur.localisation || '' : '';
+        document.getElementById('agricultor-rating').value = agriculteur ? agriculteur.note : 5;
+        document.getElementById('agricultor-reviews').value = agriculteur ? agriculteur.avis : 0;
+        document.getElementById('agricultor-bio').value = agriculteur ? agriculteur.bio || '' : '';
+        document.getElementById('agricultor-certificacoes').value = agriculteur ? agriculteur.certifications || '' : '';
+        document.getElementById('agricultor-telefone').value = agriculteur ? agriculteur.telephone || '' : '';
+        document.getElementById('agricultor-email').value = agriculteur ? agriculteur.email || '' : '';
+        document.getElementById('agricultor-morada').value = agriculteur ? agriculteur.adresse || '' : '';
+        document.getElementById('agricultor-foto').value = agriculteur ? agriculteur.photo || '' : '';
+        document.getElementById('agricultor-banner').value = agriculteur ? agriculteur.banniere || '' : '';
         document.getElementById('agricultor-feedback').textContent = '';
- 
-        agricultorModal.classList.add('active');
+
+        modaleAgriculteur.classList.add('active');
     }
- 
-    function closeAgricultorModal() {
-        agricultorModal.classList.remove('active');
+
+    function fermerModaleAgriculteur() {
+        modaleAgriculteur.classList.remove('active');
     }
- 
-    const novoAgricultorBtn = document.getElementById('novo-agricultor-btn');
-    if (novoAgricultorBtn) novoAgricultorBtn.addEventListener('click', () => openAgricultorModal());
- 
-    const agricultorModalClose = document.getElementById('agricultor-modal-close');
-    if (agricultorModalClose) agricultorModalClose.addEventListener('click', closeAgricultorModal);
- 
-    if (agricultorModal) {
-        agricultorModal.addEventListener('click', (e) => {
-            if (e.target === agricultorModal) closeAgricultorModal();
+
+    const boutonNouvelAgriculteur = document.getElementById('novo-agricultor-btn');
+    if (boutonNouvelAgriculteur) boutonNouvelAgriculteur.addEventListener('click', () => ouvrirModaleAgriculteur());
+
+    const boutonFermerModaleAgriculteur = document.getElementById('agricultor-modal-close');
+    if (boutonFermerModaleAgriculteur) boutonFermerModaleAgriculteur.addEventListener('click', fermerModaleAgriculteur);
+
+    if (modaleAgriculteur) {
+        modaleAgriculteur.addEventListener('click', (e) => {
+            if (e.target === modaleAgriculteur) fermerModaleAgriculteur();
         });
     }
- 
-    if (agricultorForm) {
-        agricultorForm.addEventListener('submit', async (e) => {
+
+    if (formulaireAgriculteur) {
+        formulaireAgriculteur.addEventListener('submit', async (e) => {
             e.preventDefault();
- 
+
             const id = document.getElementById('agricultor-id').value;
-            const dados = {
-                nome: document.getElementById('agricultor-nome').value,
-                quinta: document.getElementById('agricultor-quinta').value,
-                localizacao: document.getElementById('agricultor-localizacao').value,
-                rating: parseFloat(document.getElementById('agricultor-rating').value) || 5,
-                reviews: parseInt(document.getElementById('agricultor-reviews').value, 10) || 0,
+            const donnees = {
+                nom: document.getElementById('agricultor-nome').value,
+                ferme: document.getElementById('agricultor-quinta').value,
+                localisation: document.getElementById('agricultor-localizacao').value,
+                note: parseFloat(document.getElementById('agricultor-rating').value) || 5,
+                avis: parseInt(document.getElementById('agricultor-reviews').value, 10) || 0,
                 bio: document.getElementById('agricultor-bio').value,
-                certificacoes: document.getElementById('agricultor-certificacoes').value,
-                telefone: document.getElementById('agricultor-telefone').value,
+                certifications: document.getElementById('agricultor-certificacoes').value,
+                telephone: document.getElementById('agricultor-telefone').value,
                 email: document.getElementById('agricultor-email').value,
-                morada: document.getElementById('agricultor-morada').value,
-                foto: document.getElementById('agricultor-foto').value,
-                banner: document.getElementById('agricultor-banner').value
+                adresse: document.getElementById('agricultor-morada').value,
+                photo: document.getElementById('agricultor-foto').value,
+                banniere: document.getElementById('agricultor-banner').value
             };
- 
-            const feedback = document.getElementById('agricultor-feedback');
- 
+
+            const retour = document.getElementById('agricultor-feedback');
+
             try {
-                const res = await fetch(`${API_URL}/agricultores${id ? '/' + id : ''}`, {
+                const res = await fetch(`${API_URL}/agriculteurs${id ? '/' + id : ''}`, {
                     method: id ? 'PUT' : 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(dados)
+                    body: JSON.stringify(donnees)
                 });
- 
+
+                if (res.status === 401) { sessionAdminExpiree(); return; }
                 if (!res.ok) throw new Error('Échec de l\'enregistrement');
- 
-                feedback.textContent = '✔ Agriculteur enregistré avec succès !';
-                await renderAdminAll();
- 
-                setTimeout(closeAgricultorModal, 800);
+
+                retour.textContent = '✔ Agriculteur enregistré avec succès !';
+                await afficherToutAdmin();
+
+                setTimeout(fermerModaleAgriculteur, 800);
             } catch (err) {
-                feedback.textContent = '❌ Erreur lors de l\'enregistrement de l\'agriculteur. Vérifiez que le serveur est démarré.';
+                retour.textContent = '❌ Erreur lors de l\'enregistrement de l\'agriculteur. Vérifiez que le serveur est démarré.';
                 console.error(err);
             }
         });
     }
- 
+
     // Délégation : boutons Modifier / Supprimer de chaque ligne du tableau des agriculteurs
     document.addEventListener('click', async (e) => {
-        const editBtn = e.target.closest('[data-edit-agricultor]');
-        if (editBtn) {
-            const agricultor = backendAgricultores.find(a => a.id === Number(editBtn.dataset.editAgricultor));
-            if (agricultor) openAgricultorModal(agricultor);
+        const boutonModifier = e.target.closest('[data-edit-agricultor]');
+        if (boutonModifier) {
+            const agriculteur = agriculteursBackend.find(a => a.id === Number(boutonModifier.dataset.editAgricultor));
+            if (agriculteur) ouvrirModaleAgriculteur(agriculteur);
             return;
         }
- 
-        const delBtn = e.target.closest('[data-delete-agricultor]');
-        if (delBtn) {
-            const id = Number(delBtn.dataset.deleteAgricultor);
-            const agricultor = backendAgricultores.find(a => a.id === id);
-            if (!confirm(`Supprimer l'agriculteur « ${agricultor ? agricultor.nome : id} » ? Cette action est irréversible.`)) return;
- 
+
+        const boutonSupprimer = e.target.closest('[data-delete-agricultor]');
+        if (boutonSupprimer) {
+            const id = Number(boutonSupprimer.dataset.deleteAgricultor);
+            const agriculteur = agriculteursBackend.find(a => a.id === id);
+            if (!confirm(`Supprimer l'agriculteur « ${agriculteur ? agriculteur.nom : id} » ? Cette action est irréversible.`)) return;
+
             try {
-                const res = await fetch(`${API_URL}/agricultores/${id}`, { method: 'DELETE' });
+                const res = await fetch(`${API_URL}/agriculteurs/${id}`, { method: 'DELETE' });
+                if (res.status === 401) { sessionAdminExpiree(); return; }
                 if (!res.ok) throw new Error('Échec de la suppression');
-                await renderAdminAll();
+                await afficherToutAdmin();
             } catch (err) {
                 alert('Impossible de supprimer l\'agriculteur. Vérifiez que le serveur est démarré.');
                 console.error(err);
             }
         }
     });
- 
- 
+
+
     // État initial du panier (vide)
-    renderCart();
-    renderAdminAll();
- 
+    mettreAJourBoutonDeconnexion();
+    verifierSessionClient();
+    afficherPanier();
+    afficherToutAdmin();
+
 });

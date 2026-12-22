@@ -1,10 +1,12 @@
 {
   "name": "agromercado-backend",
   "version": "1.0.0",
-  "description": "Backend do AgroMercado: recebe pedidos e leads B2B, guarda numa base de dados SQLite real e envia notificação por email.",
+  "description": "Backend d'AgroMercado : reçoit les commandes et les demandes B2B, les enregistre dans une base de données SQLite et notifie le propriétaire par e-mail.",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "seed": "node seed.js",
+    "admin-password": "node creer-mot-de-passe.js"
   },
   "engines": {
     "node": ">=22.5.0"
